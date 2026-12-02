@@ -529,6 +529,93 @@ def theoremqa_claims():
     ]
 
 
+COVERAGE = "results/synthetic/joint_coverage_formal.npz"
+PROTOCOL_STAGES = ("validation", "held_out")
+
+
+def coverage_claims():
+    # PROTOCOL.md section A3, rule fixed before the run.
+    data = np.load(COVERAGE)
+    scope = "Synthetic FiQA population, 200 datasets x 100 bootstrap replicates, seed 20261205"
+    outcome = int(data["outcome"])
+    finding = f"Pre-specified outcome {outcome} of PROTOCOL.md A3"
+    claims = []
+
+    for branch in ["fixed", "refit"]:
+        covered = data[f"{branch}_covered"]
+        claims += [
+            claim(f"coverage.{branch}.mean", f"Mean coverage of nominal 95% intervals, {branch} branch",
+                  float(covered.mean()), COVERAGE, "Mean over 200 datasets x 91 pairs.",
+                  "verified-artifact", scope, finding),
+            claim(f"coverage.{branch}.pairs_below_band", f"Pairs with coverage below 0.925, {branch} branch",
+                  int((covered.mean(axis=0) < 0.925).sum()), COVERAGE, "Count of 91 pairs.",
+                  "verified-artifact", scope, finding)
+        ]
+
+    return claims
+
+
+def protocol_claims():
+    claims = []
+
+    for stage in PROTOCOL_STAGES:
+        source = f"reports/{stage}_report.json"
+        try:
+            with open(source) as file:
+                report = json.load(file)
+        except FileNotFoundError:
+            continue
+
+        scope = f"{stage} run under the frozen PROTOCOL.md section B"
+
+        for task, entry in report["tasks"].items():
+            e = entry["evidence"]
+            claims += [
+                claim(f"{stage}.{task}.max_lambda", f"Largest evidence share lambda (V1), {task}",
+                      e["max_lambda"], source, "Maximum over 91 pairs.", "verified-artifact", scope,
+                      f"Lambda verdict: {e['lambda_verdict']}"),
+                claim(f"{stage}.{task}.median_sd_e", f"Median evidence SD of a pair contrast (V1), {task}",
+                      e["median_sd_e_pp"], source, "Median over 91 pairs.", "verified-artifact", scope,
+                      "Descriptive", "pp"),
+                claim(f"{stage}.{task}.h1a_share", f"Share of pairs whose budget-slope interval excludes -1, {task}",
+                      e["share_slope_interval_excluding_minus_1"], source, "Over pairs with finite intervals.",
+                      "verified-artifact", scope, f"H1a {e['h1a']}"),
+                claim(f"{stage}.{task}.h1b_max_flip", f"Largest sign-flip probability among pairs with |t| >= 3, {task}",
+                      e["max_sign_flip_abs_t_ge_3"], source, "Maximum over pairs.", "verified-artifact", scope,
+                      f"H1b {e['h1b']}")
+            ]
+
+            for design, mechanisms in entry["removal"].items():
+                for mechanism in ["M1_s2", "M2_s2"]:
+                    m = mechanisms[mechanism]
+                    verdict = m.get("h2a", m.get("h2c"))
+                    hypothesis = "H2a" if "h2a" in m else "H2c"
+                    claims.append(claim(
+                        f"{stage}.{task}.{design}.{mechanism}.median_shift",
+                        f"Median absolute shift from uniform removal, {mechanism}, {design}, {task}",
+                        m["median_abs_difference_pp"], source, "Median over 91 pairs of |mean(M) - mean(M0)|.",
+                        "verified-artifact", scope, f"{hypothesis} {verdict}", "pp"))
+
+                worst = max(m["mean_separated_reversals_holm"] for m in mechanisms.values())
+                claims.append(claim(
+                    f"{stage}.{task}.{design}.separated_reversals", f"Most Holm-separated reversals per replicate, any mechanism, {design}, {task}",
+                    worst, source, "Maximum over mechanisms of the mean per replicate.", "verified-artifact", scope,
+                    "Descriptive"))
+
+        if isinstance(report.get("kappa"), dict):
+            for scope_name, k in report["kappa"].items():
+                for key in ["negligible", "inconclusive"]:
+                    claims.append(claim(
+                        f"{stage}.kappa.{scope_name}.{key}", f"Pairs with a {key} sqrt(kappa) verdict, {scope_name}",
+                        k[key], source, "Count of 91 pairs.", "verified-artifact", scope, "B6 verdict count"))
+                claims.append(claim(
+                    f"{stage}.kappa.{scope_name}.different", f"Pairs whose sqrt(kappa) interval excludes 1, {scope_name}",
+                    k["different_above_1"] + k["different_below_1"], source, "Count of 91 pairs.",
+                    "verified-artifact", scope, "B6 verdict count"))
+
+    return claims
+
+
 def build():
     thinning, thinning_series = thinning_claims_and_series()
     pooled, pooled_series = pooled_claims_and_series()
@@ -536,7 +623,7 @@ def build():
     discrepancy, discrepancy_series = discrepancy_claims_and_series()
 
     claims = (baseline_claims() + theoremqa_claims() + pooled + thinning + approximation
-              + discrepancy + constant_claims())
+              + discrepancy + constant_claims() + coverage_claims() + protocol_claims())
     identifiers = [entry["id"] for entry in claims]
     assert len(identifiers) == len(set(identifiers))
 
