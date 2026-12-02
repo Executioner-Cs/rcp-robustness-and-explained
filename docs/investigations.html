@@ -19,8 +19,8 @@
   </nav>
 
   <header class="masthead">
-    <h1>What changed after refitting RCP?</h1>
-    <p class="standfirst">A single query moved by 5.27 percentage points. The largest change to a task average was 0.139.</p>
+    <h1>What changed after re-optimizing the per-query scale and shift?</h1>
+    <p class="standfirst">Per-query RCP-nDCG@10 moved by 0.01–0.13 percentage points on average in each task, and no reranker’s task average moved by more than 0.139. The largest single-query change was 5.27.</p>
   </header>
 
   <section class="wide inv-figure inv-refit" aria-labelledby="inv-5">
@@ -48,9 +48,8 @@
   <p>The conditional refit lowered the objective in all 150 queries across FiQA, FEVER and NFCorpus. No pairwise reranker
     ordering reversed, and no tie was created or broken. We held the released tournament scores and five difficulty and
     discrimination pairs fixed, recovered the released scale and shift with an affine map, then optimized the same
-    objective with the same rubric answers and priors in float64.</p>
-  <p>The cause of the numerical difference remains open. The upstream optimizer documents approximate stopping as a
-    possibility; numerical precision of stored values or a fitting detail not in the released code are not ruled out either. Human agreement was outside this check. These are exploratory development tasks, with no held-out
+    objective with the same rubric answers and priors in float64. Upstream minimizes this objective divided by the number of responses, in float32.</p>
+  <p>The difference is consistent with the stopping rule documented in Cohere’s code. Its float32 optimizer stops at about 10<sup>−6</sup> in mean units, a few units on the summed objective, and the library counts a summed gradient up to 1.0 as converged (<a href="https://github.com/cohere-ai/rcp/blob/7ca1241452bb8beb2a4b2658be7b656db3e94d64/packages/rcp-core/src/rcp_core/irt/_tournament_2pl.py#L38-L42"><code>_tournament_2pl.py</code>, lines 38–42</a>). The fit routine warns that weakly identified queries “can sit away from their MAP” (<a href="https://github.com/cohere-ai/rcp/blob/7ca1241452bb8beb2a4b2658be7b656db3e94d64/packages/rcp/src/rcp/calibration/fit.py#L785-L791"><code>fit.py</code>, lines 785–791</a>). We have not confirmed this by rerunning Cohere’s fit. Our projected gradients are measured in τ units and are not directly comparable to that threshold. Human agreement was outside this check. These are exploratory development tasks, with no held-out
     confirmation. <a href="reproduce.html#commands">Run the conditional refit.</a></p>
 
   <nav class="inv-contents wide" aria-label="Investigation sections">
@@ -61,8 +60,7 @@
   </nav>
 
   <h2 class="scene-title" id="inv-1">Recomputing the released tables</h2>
-  <p>At commit <code>7ca1241</code>, Cohere’s reproduction script matched 1,146 of 1,171 values within its tolerances.
-    The remaining 25 are documented differences tied to a later version of the TheoremQA Theorems gold labels.
+  <p>At commit <code>7ca1241</code>, Cohere’s reproduction script checked 1,171 values and all passed: 1,146 within its tolerances and 25 within a documented, enforced bound. The 25 are BRIGHT qrel-nDCG@10 values for TheoremQA Theorems (14 cells and 11 means), which upstream attributes to gold labels from a later BRIGHT revision. No RCP-nDCG value is among them.
     The <a href="https://raw.githubusercontent.com/cohere-ai/rcp/7ca1241452bb8beb2a4b2658be7b656db3e94d64/experiments/README.md">upstream guide</a>
     explains that these checks use released gains and exclude re-estimating the 2PL calibration.
     The <a href="#inv-5">conditional refit</a> checks how one part of that fit behaves.</p>
@@ -121,9 +119,9 @@
   <details>
     <summary>What the measured bootstrap could tell us</summary>
     <p>Each of 30 draws resampled queries within each task. The fixed branch used a full-data fit and the other
-      jointly re-estimated its criterion and per-query parameters. Both used the same released tournament scores.
+      jointly re-estimated its criterion and per-query parameters. Both used the same released tournament scores. The fixed branch is this project’s own full-data joint fit, not the released calibration, and the refit branch re-estimated the criterion parameters from these 150 development queries rather than the full suite.
       The variance ratio κ is refitted variance divided by fixed variance. κ near 1 indicates similar observed
-      spread, and √κ compares standard errors. The measured spread changed little. With three tasks and 30 draws,
+      spread, and √κ compares standard errors. The measured spread changed little: κ ranged from 0.95 to 1.07 across tasks and model pairs. Criterion parameters estimated from 150 queries are noisier than those from the full suite, so this is a conservative check, and it is consistent with the paper bootstrapping queries with fixed gains (App. B.3). With three tasks and 30 draws,
       the study cannot establish equivalence. Smaller judging budgets were outside its scope.</p>
   </details>
 
