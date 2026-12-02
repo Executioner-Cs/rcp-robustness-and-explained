@@ -159,3 +159,10 @@ Run with the development settings, each module reproduces the archived developme
    - The freeze was tagged while the rerun was still running. At that point 5 of 12 development experiments had rerun identically, apart from deviation 1.
    - `scripts/verify_protocol_equivalence.py` had already shown that the frozen modules reproduce the development results exactly (36 of 36 arrays).
    - The rerun's final outcome is reported in METHODS.md.
+3. **Rubric answers outside the evaluation pool (found when loading NanoArguAnaRetrieval, after the freeze).**
+   - NanoArguAnaRetrieval's `judge_criteria` has 142 rows (21 pairs) with no tournament score.
+     - 20 pairs are the query's own argument, which upstream's protocol excludes (`rcp_core/protocol.py`, l.10–11).
+     - The 21st is a duplicate argument under another topic id.
+   - None of the 21 is in any reranker's pool, so none can enter a metric.
+   - `load_task` now keeps only rubric answers for pool pairs before its integrity checks.
+   - On the development tasks it removes nothing: row counts are unchanged and the tests pass. Earlier results are therefore unaffected.

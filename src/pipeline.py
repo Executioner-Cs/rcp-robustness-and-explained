@@ -38,6 +38,23 @@ DATA_SHA256 = {
         "f889e00c9a9378a35b2faf54a7c2a4a94edbddd4bd4709a551c3f6d02f9009a6",
     f"{RAW_DIR}/provenance/judge_criteria/NanoNFCorpusRetrieval.parquet":
         "abcc47f0c8525c30a16ced6954b2cb2d46ef144058957fc6a772c579d68bdc5f",
+    # Validation tasks, downloaded after the protocol-freeze tag.
+    f"{DATA_DIR}/provenance/runs/NanoDBPediaRetrieval.parquet":
+        "12ba7d9036c70449b0bf61ffdda42483fca23db34cf3603f33c3ae9ff98a6514",
+    f"{RAW_DIR}/provenance/judge_criteria/NanoDBPediaRetrieval.parquet":
+        "ff1c852629ad931c8a49c834b3bcb7b819ca5d524a54431a3585ace11dba268c",
+    f"{DATA_DIR}/provenance/runs/NanoArguAnaRetrieval.parquet":
+        "9b8325287660bdea7499e54ccab2282f5b1125aa1d4155e8532822012f110d61",
+    f"{RAW_DIR}/provenance/judge_criteria/NanoArguAnaRetrieval.parquet":
+        "0e2ab5094cf73352583594c641b8315b87c930ae6c32ec58f01593c7aa87e852",
+    f"{DATA_DIR}/provenance/runs/NanoMSMARCORetrieval.parquet":
+        "dcc01dbcdbb45214e6f8927957e6253022101f838c37db0ff79527cb9546abdf",
+    f"{RAW_DIR}/provenance/judge_criteria/NanoMSMARCORetrieval.parquet":
+        "f4bf2ca3bc9c13705149f202219f1cdae11e9348f81e2dd2b96f56d524de3fe0",
+    f"{DATA_DIR}/provenance/runs/NanoTouche2020Retrieval.parquet":
+        "2e12ce65a56bdf9fcfcbfa5b909bcaa0717a1e343548c8200e19ffb7db67adba",
+    f"{RAW_DIR}/provenance/judge_criteria/NanoTouche2020Retrieval.parquet":
+        "2e3d1296a0e166f6a3bfb4f91e6550b59fbb4d38c639b38f641bdbd6ca1ea02c",
     f"{RAW_DIR}/provenance/item_params.qwen35.json":
         "4dc636324d72b4cd85a0c6a48370cdf8bc614754fbc20b5856f17a7b453db086",
 }
@@ -122,6 +139,17 @@ def load_task(task):
     ].rename(
         columns={"score": "model_score"}
     )
+
+    # Rubric answers outside the evaluation pool never enter a metric.
+    # NanoArguAna has 142 such rows (21 pairs): the query's own argument,
+    # which its protocol excludes, and one duplicate argument.
+    in_pool = judgments.merge(
+        candidates[["query-id", "corpus-id"]].assign(in_pool=True),
+        on=["query-id", "corpus-id"],
+        how="left"
+    )["in_pool"].notna().to_numpy()
+
+    judgments = judgments[in_pool]
 
     observations = judgments.merge(
         candidates,
