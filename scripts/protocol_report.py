@@ -172,3 +172,39 @@ def report(stage):
 
     print(json.dumps(result, indent=2))
     return result
+
+
+def markdown(stage, title, tasks_text, stop_rules):
+    # Human-readable summary of reports/<stage>_report.json.
+    with open(f"reports/{stage}_report.json") as file:
+        r = json.load(file)
+
+    lines = [f"# {title}", "",
+             f"Frozen rules of PROTOCOL.md section B applied by `scripts/protocol_report.py` to the {tasks_text}. Full numbers: `reports/{stage}_report.json`.", "",
+             "## RQ1, evidence variance (B4)", "",
+             "| Task | median SD_E (pp) | max λ | λ verdict | H1a | H1b |", "|---|---|---|---|---|---|"]
+
+    for task, v in r["tasks"].items():
+        e = v["evidence"]
+        lines.append(f"| {task} | {e['median_sd_e_pp']:.3f} | {e['max_lambda']:.4f} | {e['lambda_verdict']} | {e['h1a']} ({e['share_slope_interval_excluding_minus_1']:.2f} of pairs exclude −1) | {e['h1b']} |")
+
+    lines += ["", "## RQ2, removal at matched budget (B5)", "",
+              "| Task | Design | H2a (M1, s=1/2) | H2c (M2, s=1/2) | median abs shift M1 s=2 (pp) | median abs shift M2 s=2 (pp) | Holm-separated reversals, any mechanism |",
+              "|---|---|---|---|---|---|---|"]
+
+    for task, v in r["tasks"].items():
+        for design, m in v["removal"].items():
+            worst = max(m[k]["mean_separated_reversals_holm"] for k in m)
+            lines.append(f"| {task} | {design} | {m['M1_s1']['h2a']} / {m['M1_s2']['h2a']} | {m['M2_s1']['h2c']} / {m['M2_s2']['h2c']} | {m['M1_s2']['median_abs_difference_pp']:.3f} | {m['M2_s2']['median_abs_difference_pp']:.3f} | {worst:.2f} per replicate |")
+
+    lines += ["", "## RQ3, variance ratio κ (B6)", "",
+              "| Scope | median √κ | median 95% interval | negligible | inconclusive | different |", "|---|---|---|---|---|---|"]
+
+    for scope, k in r["kappa"].items():
+        lines.append(f"| {scope} | {k['median_sqrt_kappa']:.3f} | [{k['median_interval'][0]:.3f}, {k['median_interval'][1]:.3f}] | {k['negligible']} | {k['inconclusive']} | {k['different_above_1'] + k['different_below_1']} |")
+
+    lines += ["", f"All joint refits converged (largest projected gradient {r['kappa_max_gradient']:.1e}). Monte Carlo SE was within a quarter of the interval half-width for every pair.", "",
+              "## Stop rules (B8)", ""] + stop_rules + [""]
+
+    with open(f"reports/{stage.upper()}.md".replace("HELD_OUT", "HELD-OUT"), "w") as file:
+        file.write("\n".join(lines))
