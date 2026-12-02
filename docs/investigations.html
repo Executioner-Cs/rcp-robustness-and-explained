@@ -50,7 +50,7 @@
     discrimination pairs fixed, recovered the released scale and shift with an affine map, then optimized the same
     objective with the same rubric answers and priors in float64.</p>
   <p>The cause of the numerical difference remains open. The upstream optimizer documents approximate stopping as a
-    possibility. Human agreement was outside this check. These are exploratory development tasks, with no held-out
+    possibility; numerical precision of stored values or a fitting detail not in the released code are not ruled out either. Human agreement was outside this check. These are exploratory development tasks, with no held-out
     confirmation. <a href="reproduce.html#commands">Run the conditional refit.</a></p>
 
   <nav class="inv-contents wide" aria-label="Investigation sections">
@@ -143,18 +143,18 @@
   </section>
   <details>
     <summary>What went wrong in the measured check</summary>
-    <p>The proposed shortcut subtracted a with-replacement variance estimate using all windows from one using
+    <p>Our proposed shortcut subtracted a with-replacement variance estimate using all windows from one using
       fewer windows. On FiQA, the phase 1 median observed-to-predicted ratio exceeded the upper limit and its
       Monte Carlo interval excluded 1. In phase 2, many predicted variances were negative and an interval
       could not be computed under the protocol. Adaptive selection in phase 2 is one possible explanation.
-      We kept the criteria and used direct removal in <a href="#inv-2">the thinning check</a>. The research design
-      records that exploratory joint-refit work had started before the protocol amendment.</p>
+      We kept the criteria and used direct removal in <a href="#inv-2">the thinning check</a>. Exploratory joint-refit
+      work had started before this protocol amendment.</p>
   </details>
 
   <footer>
     <p>Method: Schmidt, Crisostomi, Lassance and Reimers, <em>Rubric-Calibrated Preferences</em> (arXiv:2609.35739).
       The <a href="reproduce.html">reproduction guide</a> identifies the pinned inputs and verification steps.
-      Independent project. Written with AI assistance.</p>
+      Independent project. Not affiliated with, endorsed by or sponsored by Cohere Inc. “Cohere” is a trademark of Cohere Inc. Written with AI assistance.</p>
   </footer>
 </main>
 <script type="module" src="js/investigations.js"></script>

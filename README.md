@@ -10,7 +10,7 @@ Can a better search engine get a worse score? Reveal missing judgments, reorder 
 | [Calibration](docs/calibration.html#scene-4) | Fit the scale and shift that map one query’s tournament scores onto the shared rubric scale. |
 | [Independent checks](docs/investigations.html#inv-5) | Compare the released and refitted calibration and see what changed at query and leaderboard level. |
 
-[Open the interactive guide](https://executioner-cs.github.io/rcp-robustness/). For a local preview, run this and open <http://localhost:8000>.
+[Open the interactive guide](https://executioner-cs.github.io/rcp-robustness-and-explained/). For a local preview, run this and open <http://localhost:8000>.
 
 ```bash
 python3 -m http.server -d docs 8000
@@ -20,9 +20,9 @@ python3 -m http.server -d docs 8000
 
 Cohere’s [release-2 table checks](https://raw.githubusercontent.com/cohere-ai/rcp/7ca1241452bb8beb2a4b2658be7b656db3e94d64/experiments/README.md) recompute results using released gains and explicitly leave 2PL calibration refitting outside their scope. This project holds the released tournament scores and five published criterion parameter pairs fixed and refits the scale and shift for each query against the released rubric answers.
 
-Across 150 development queries in FiQA, FEVER and NFCorpus, the specified objective decreased for every query. The largest single-query RCP-nDCG@10 change was **5.27 percentage points**. The largest change in a reranker’s task mean was **0.139 points**, with **no pairwise ordering reversals** across those tasks. The cause of the numerical difference remains open. This check covers conditional optimization on three development tasks and supports no conclusion about human agreement.
+Across 150 development queries in FiQA, FEVER and NFCorpus, the specified objective decreased for every query. The largest single-query RCP-nDCG@10 change was **5.27 percentage points**. The largest change in a reranker’s task mean was **0.139 points**, with **no pairwise ordering reversals** across those tasks. The cause of the numerical difference remains open. Possible causes not yet ruled out include optimizer stopping tolerance, which the upstream optimizer documents as approximate, numerical precision of stored values, or a fitting detail not in the released code. This check covers conditional optimization on three development tasks and supports no conclusion about human agreement.
 
-The guide also reports a separate 30-draw query bootstrap comparing fixed and jointly refitted rubric parameters, retrospective judgment removal, and a variance approximation that failed its original acceptance criteria. These are exploratory development findings. The protocol remained in development and no held-out confirmation was run. See the [claims ledger](CLAIMS.md) for definitions and provenance.
+The guide also reports a separate 30-draw query bootstrap comparing fixed and jointly refitted rubric parameters, retrospective judgment removal, and our own proposed variance approximation, which failed its original acceptance criteria. These are exploratory development findings. The protocol remained in development and no held-out confirmation was run. See the [claims ledger](CLAIMS.md) for definitions and provenance.
 
 ## Reproduce the conditional refit
 
@@ -66,6 +66,6 @@ node --test docs/js/*.test.mjs
 
 ## Credit and licensing
 
-An independent project inspired by Fabian David Schmidt, Donato Crisostomi, Carlos Lassance and Nils Reimers, [*Rubric-Calibrated Preferences*](https://arxiv.org/abs/2609.35739v1). No affiliation with or endorsement by Cohere. Developed with AI assistance.
+An independent project inspired by Fabian David Schmidt, Donato Crisostomi, Carlos Lassance and Nils Reimers, [*Rubric-Calibrated Preferences*](https://arxiv.org/abs/2609.35739v1). Not affiliated with, endorsed by or sponsored by Cohere Inc. “Cohere” is a trademark of Cohere Inc. Developed with AI assistance.
 
-Original code is [Apache-2.0](LICENSE). Original educational content is CC BY 4.0. [Licensing and attribution](CONTENT_LICENSE.md) identifies the upstream code, datasets and published parameter values.
+Original code is [Apache-2.0](LICENSE). Original educational content is CC BY 4.0. [Licensing and attribution](CONTENT_LICENSE.md) identifies the upstream code, datasets and their terms. Cite the sources with [CITATIONS.bib](CITATIONS.bib).
