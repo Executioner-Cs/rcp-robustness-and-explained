@@ -28,7 +28,11 @@ def paired_contrasts(results):
     return pd.DataFrame(contrasts, index=scores.index)
 
 
-def bootstrap_phase_calls(observations, pool_sizes, seed):
+def bootstrap_phase_calls(observations, pool_sizes, seed, fraction=1.0):
+    # fraction < 1 draws that share of each phase's windows (budget curves).
+    if not 0 < fraction <= 1:
+        raise ValueError("Fraction must be greater than 0 and at most 1")
+
     if set(observations["query-id"]) != set(pool_sizes.keys()):
         raise ValueError("Observation queries do not match evaluation pools")
 
@@ -72,7 +76,7 @@ def bootstrap_phase_calls(observations, pool_sizes, seed):
 
             sampled_calls = rng.choice(
                 phase_calls,
-                size=len(phase_calls),
+                size=max(1, round(len(phase_calls) * fraction)),
                 replace=True
             )
 

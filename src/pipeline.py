@@ -60,17 +60,37 @@ def check(condition, message):
         raise ValueError(message)
 
 
-def load_task(task):
-    if task not in DEVELOPMENT_TASKS:
-        raise ValueError(
-            f"Task {task} is not an approved development task"
-        )
+# Task split of references/research_design.md section 10 (seed 20261127).
+VALIDATION_TASKS = (
+    "NanoDBPediaRetrieval",
+    "NanoArguAnaRetrieval",
+    "NanoMSMARCORetrieval",
+    "NanoTouche2020Retrieval"
+)
 
+HELD_OUT_TASKS = (
+    "NanoClimateFeverRetrieval",
+    "NanoQuoraRetrieval",
+    "NanoNQRetrieval",
+    "NanoSCIDOCSRetrieval",
+    "NanoSciFactRetrieval",
+    "NanoHotpotQARetrieval"
+)
+
+
+def load_task(task):
     runs_path = f"{DATA_DIR}/provenance/runs/{task}.parquet"
     judgments_path = (
         f"{RAW_DIR}/provenance/judge_criteria/{task}.parquet"
     )
     parameters_path = f"{RAW_DIR}/provenance/item_params.qwen35.json"
+
+    # A task is usable only once its files' hashes are committed above;
+    # reserved tasks stay locked until PROTOCOL.md allows their download.
+    if runs_path not in DATA_SHA256 or judgments_path not in DATA_SHA256:
+        raise ValueError(
+            f"Task {task} is not an approved task: its data hashes are not recorded"
+        )
 
     for path in (runs_path, judgments_path, parameters_path):
         check_sha256(path, DATA_SHA256[path])
