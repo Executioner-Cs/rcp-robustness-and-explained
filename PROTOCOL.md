@@ -166,3 +166,8 @@ Run with the development settings, each module reproduces the archived developme
    - None of the 21 is in any reranker's pool, so none can enter a metric.
    - `load_task` now keeps only rubric answers for pool pairs before its integrity checks.
    - On the development tasks it removes nothing: row counts are unchanged and the tests pass. Earlier results are therefore unaffected.
+4. **Rubric schedule uses the pool size at judging time (found when the NanoArguAnaRetrieval validation run first errored).**
+   - The window schedule (`RubricSchedule.windows_for`) depends on the pool that was judged.
+   - Every task was judged with 150 documents per query. NanoArguAna's evaluation pool is 149 for some queries because the own argument leaves it, so the evidence and removal modules rejected valid window indices.
+   - Both modules now take schedule sizes from `pipeline.judged_pool_sizes`. For the other 12 tasks these sizes equal the evaluation pool, so nothing else changes.
+   - The failed ArguAna run wrote no output and was rerun with the same seed.

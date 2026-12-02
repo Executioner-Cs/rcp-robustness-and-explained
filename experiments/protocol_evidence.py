@@ -2,7 +2,7 @@ from time import perf_counter
 
 import numpy as np
 
-from src.pipeline import load_task, evaluate
+from src.pipeline import load_task, evaluate, judged_pool_sizes
 from src.uncertainty import paired_contrasts, bootstrap_phase_calls, simulate_judgments
 from src.endpoints import separated
 
@@ -33,7 +33,7 @@ def evidence_run(task, seed, replicates, output, budgets=()):
     rng = np.random.default_rng(seed)
 
     observations, candidates, rerankers, gamma, beta = load_task(task)
-    pool_sizes = candidates.groupby("query-id").size()
+    pool_sizes = judged_pool_sizes(task)
 
     full_results, full_fits = evaluate(observations, candidates, rerankers, gamma, beta)
     full_frame = paired_contrasts(full_results)

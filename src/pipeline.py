@@ -259,6 +259,18 @@ def load_task(task):
     return observations, candidates, rerankers, gamma, beta
 
 
+def judged_pool_sizes(task):
+    # Pool size at judging time, which fixes the rubric window schedule.
+    # It equals the evaluation pool except for NanoArguAna, whose own-argument
+    # documents were judged but leave the evaluation pool.
+    path = f"{RAW_DIR}/provenance/judge_criteria/{task}.parquet"
+    check_sha256(path, DATA_SHA256[path])
+
+    judgments = pd.read_parquet(path, columns=["query-id", "corpus-id"])
+
+    return judgments.groupby("query-id")["corpus-id"].nunique()
+
+
 def score_queries(
     parameters,
     candidates,

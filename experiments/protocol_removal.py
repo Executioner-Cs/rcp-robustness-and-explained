@@ -2,7 +2,7 @@ from time import perf_counter
 
 import numpy as np
 
-from src.pipeline import load_task, evaluate, CRITERION_COLUMNS
+from src.pipeline import load_task, evaluate, judged_pool_sizes, CRITERION_COLUMNS
 from src.calibration import calibration_hessian
 from src.sampling import sample_phase_calls, sample_phase_calls_weighted
 from src.endpoints import decision_endpoints
@@ -66,7 +66,7 @@ def removal_run(task, seed, replicates, designs, mechanisms, output):
 
     observations, candidates, rerankers, gamma, beta = load_task(task)
     query_ids = sorted(candidates["query-id"].unique())
-    pool_sizes = candidates.groupby("query-id").size().loc[query_ids]
+    pool_sizes = judged_pool_sizes(task).loc[query_ids]
 
     arrays = dict(task=task, seed=seed, replicate_seeds=seeds,
                   designs=np.array([d[0] for d in designs], dtype=str),
