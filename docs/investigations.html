@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="favicon.ico">
+  <title>Independent reproducibility checks — RCP Explained</title>
+  <meta name="description" content="Explore the independent RCP calibration refit and learn how evidence thinning and query bootstraps work.">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/investigations.css">
+</head>
+<body>
+<main class="article">
+  <nav class="site-nav" aria-label="RCP Explained">
+    <a href="index.html">Introduction</a>
+    <a href="calibration.html">Calibration</a>
+    <a href="investigations.html" aria-current="page">Investigations</a>
+    <a href="reproduce.html">Reproduce</a>
+  </nav>
+
+  <header class="masthead">
+    <h1>What changed after refitting RCP?</h1>
+    <p class="standfirst">A single query moved by 5.27 percentage points. The largest change to a task average was 0.139.</p>
+  </header>
+
+  <section class="wide inv-figure inv-refit" aria-labelledby="inv-5">
+    <div class="inv-figure-head">
+      <div>
+        <p class="provenance measured">Measured summary</p>
+        <h2 id="inv-5">One query versus the leaderboard</h2>
+      </div>
+      <button id="refit-zoom" type="button" aria-pressed="false" aria-controls="refit-bars">Zoom to 1 pp</button>
+    </div>
+    <div id="refit-bars" class="refit-bars">
+      <div class="refit-plot">
+        <span>Largest single-query change <small>NFCorpus</small></span><strong>5.27 pp</strong>
+        <div class="refit-track" aria-hidden="true"><i class="refit-bar" style="--extent: 87.8333%"></i><span class="refit-overflow">Beyond this scale</span></div>
+      </div>
+      <div class="refit-plot">
+        <span>Largest task-average change <small>FEVER</small></span><strong>0.139 pp</strong>
+        <div class="refit-track" aria-hidden="true"><i class="refit-bar" style="--extent: 2.3167%"></i></div>
+      </div>
+      <div id="refit-axis" class="refit-axis" aria-hidden="true"><span>0</span><span>2</span><span>4</span><span>6 pp</span></div>
+    </div>
+    <p id="refit-scale" class="inv-caption" role="status">Shared scale: 0–6 percentage points of RCP-nDCG@10. The two maxima occurred in different tasks.</p>
+  </section>
+
+  <p>The conditional refit lowered the objective in all 150 queries across FiQA, FEVER and NFCorpus. No pairwise reranker
+    ordering reversed, and no tie was created or broken. We held the released tournament scores and five difficulty and
+    discrimination pairs fixed, recovered the released scale and shift with an affine map, then optimized the same
+    objective with the same rubric answers and priors in float64.</p>
+  <p>The cause of the numerical difference remains open. The upstream optimizer documents approximate stopping as a
+    possibility. Human agreement was outside this check. These are exploratory development tasks, with no held-out
+    confirmation. <a href="reproduce.html#commands">Run the conditional refit.</a></p>
+
+  <nav class="inv-contents wide" aria-label="Investigation sections">
+    <a href="#inv-1">Release checks</a>
+    <a href="#inv-2">Evidence thinning</a>
+    <a href="#inv-3">Query bootstrap</a>
+    <a href="#inv-4">Failed approximation</a>
+  </nav>
+
+  <h2 class="scene-title" id="inv-1">Recomputing the released tables</h2>
+  <p>At commit <code>7ca1241</code>, Cohere’s reproduction script matched 1,146 of 1,171 values within its tolerances.
+    The remaining 25 are documented differences tied to a later version of the TheoremQA Theorems gold labels.
+    The <a href="https://raw.githubusercontent.com/cohere-ai/rcp/7ca1241452bb8beb2a4b2658be7b656db3e94d64/experiments/README.md">upstream guide</a>
+    explains that these checks use released gains and exclude re-estimating the 2PL calibration.
+    The <a href="#inv-5">conditional refit</a> checks how one part of that fit behaves.</p>
+
+  <h2 class="scene-title" id="inv-2">What if some judgments disappear?</h2>
+  <section class="wide inv-figure" aria-labelledby="thinning-title">
+    <div class="inv-figure-head">
+      <div><p class="provenance synthetic">Synthetic illustration</p><h3 id="thinning-title">Keep whole judging windows</h3></div>
+    </div>
+    <fieldset class="inv-controls">
+      <legend>Evidence to keep</legend>
+      <label><input type="radio" name="thinning" value="all" checked> All windows</label>
+      <label><input type="radio" name="thinning" value="p1"> Half of phase 1</label>
+      <label><input type="radio" name="thinning" value="p2"> All phase 1 + half phase 2</label>
+    </fieldset>
+    <div class="window-board" aria-hidden="true">
+      <div><strong>Phase 1</strong><div class="window-grid" id="windows-p1"></div></div>
+      <div><strong>Phase 2</strong><div class="window-grid" id="windows-p2"></div></div>
+    </div>
+    <div class="inv-actions"><button id="thinning-redraw" type="button" disabled>Resample windows</button>
+      <p class="inv-caption" role="status" id="thinning-status">8 of 8 windows kept. The phase 1 reference is all of phase 1, while the phase 2 reference includes both phases.</p></div>
+  </section>
+  <details>
+    <summary>How the measured thinning check worked</summary>
+    <p>For each task and design we removed whole windows, refitted with the published criterion parameters and
+      compared 91 reranker pairs over 200 replicates. Every reversal involved a pair that the reference already
+      separated weakly. FEVER showed a larger systematic shift in the phase 1 design, whose cause remains open.
+      Removing existing evidence does not measure the variation of a fresh judging run. The references are estimates,
+      and the 91 pairs share rerankers.</p>
+  </details>
+
+  <h2 class="scene-title" id="inv-3">One query draw, two estimates</h2>
+  <section class="wide inv-figure" aria-labelledby="bootstrap-title">
+    <div class="inv-figure-head">
+      <div><p class="provenance synthetic">Synthetic illustration</p><h3 id="bootstrap-title">Draw with replacement</h3></div>
+    </div>
+    <div class="bootstrap-flow">
+      <div><strong>Query pool</strong><div class="query-tiles" id="bootstrap-pool"></div></div>
+      <div><strong>Same sample for both methods</strong><div class="query-tiles" id="bootstrap-draw"></div></div>
+    </div>
+    <div class="inv-actions">
+      <button id="bootstrap-step" type="button">Draw a sample</button>
+      <button id="bootstrap-play" type="button">Play 8 draws</button>
+      <button id="bootstrap-reset" type="button">Reset</button>
+    </div>
+    <div class="bootstrap-results" id="bootstrap-results">
+      <div class="bootstrap-numbers">
+        <span>Fixed calibration <strong id="bootstrap-fixed">—</strong></span>
+        <span>Illustrative refit <strong id="bootstrap-refit">—</strong></span>
+      </div>
+      <svg id="bootstrap-plot" viewBox="0 0 440 112" role="img" aria-label="Paired estimates with each draw on a shared axis"></svg>
+      <p id="bootstrap-status" class="inv-caption" role="status">Draw four queries. A query can appear more than once.</p>
+    </div>
+    <p class="inv-caption">Each connected pair uses one draw. Compare the spread along each row. The toy scores illustrate the pairing without fitting a model.</p>
+  </section>
+  <details>
+    <summary>What the measured bootstrap could tell us</summary>
+    <p>Each of 30 draws resampled queries within each task. The fixed branch used a full-data fit and the other
+      jointly re-estimated its criterion and per-query parameters. Both used the same released tournament scores.
+      The variance ratio κ is refitted variance divided by fixed variance. κ near 1 indicates similar observed
+      spread, and √κ compares standard errors. The measured spread changed little. With three tasks and 30 draws,
+      the study cannot establish equivalence. Smaller judging budgets were outside its scope.</p>
+  </details>
+
+  <h2 class="scene-title" id="inv-4">When an approximation fails its own test</h2>
+  <section class="wide inv-figure" aria-labelledby="approx-title">
+    <div class="inv-figure-head">
+      <div><p class="provenance synthetic">Synthetic illustration</p><h3 id="approx-title">Compare observed and predicted variance</h3></div>
+      <button id="approx-toggle" type="button" aria-pressed="false" aria-controls="approx-plot">Show a failed prediction</button>
+    </div>
+    <div class="approx-chart" id="approx-plot" aria-hidden="true">
+      <div class="approx-band"></div><div class="approx-reference"></div>
+      <div class="approx-interval"></div><div class="approx-point"></div>
+    </div>
+    <div class="approx-axis" aria-hidden="true"><span>0.5</span><span>1.0</span><span>1.5</span></div>
+    <p class="inv-caption" role="status" id="approx-status">Toy example passes. The ratio is 1.05, within 0.8–1.25. Its interval of 0.90–1.18 contains 1.</p>
+    <p class="inv-caption">Shaded area shows the accepted ratio range. The line through the dot shows the Monte Carlo interval.</p>
+  </section>
+  <details>
+    <summary>What went wrong in the measured check</summary>
+    <p>The proposed shortcut subtracted a with-replacement variance estimate using all windows from one using
+      fewer windows. On FiQA, the phase 1 median observed-to-predicted ratio exceeded the upper limit and its
+      Monte Carlo interval excluded 1. In phase 2, many predicted variances were negative and an interval
+      could not be computed under the protocol. Adaptive selection in phase 2 is one possible explanation.
+      We kept the criteria and used direct removal in <a href="#inv-2">the thinning check</a>. The research design
+      records that exploratory joint-refit work had started before the protocol amendment.</p>
+  </details>
+
+  <footer>
+    <p>Method: Schmidt, Crisostomi, Lassance and Reimers, <em>Rubric-Calibrated Preferences</em> (arXiv:2609.35739).
+      The <a href="reproduce.html">reproduction guide</a> identifies the pinned inputs and verification steps.
+      Independent project. Written with AI assistance.</p>
+  </footer>
+</main>
+<script type="module" src="js/investigations.js"></script>
+</body>
+</html>

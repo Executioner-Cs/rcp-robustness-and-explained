@@ -1,0 +1,20 @@
+.venv/
+upstream-rcp/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+.env
+.env.*
+data/raw/
+data/cache/
+logs/
+*.egg-info/
+build/
+dist/
+
+# Downloaded research papers
+references/papers/*.pdf
+
+# Windows download metadata
+*:Zone.Identifier

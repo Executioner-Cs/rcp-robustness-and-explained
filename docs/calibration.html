@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="favicon.ico">
+  <title>One scale for every query — RCP Explained</title>
+  <meta name="description" content="An interactive explanation of how rubric-calibrated preferences put LLM relevance judgments from different queries on one shared scale.">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/calibration.css">
+</head>
+<body>
+<main class="article calibration">
+  <nav class="site-nav" aria-label="RCP Explained">
+    <a href="index.html">Introduction</a>
+    <a href="calibration.html" aria-current="page">Calibration</a>
+    <a href="investigations.html">Investigations</a>
+    <a href="reproduce.html">Reproduce</a>
+  </nav>
+
+  <header class="masthead">
+    <p class="independence">RCP Explained is an independent, unofficial guide. It is not affiliated with or endorsed by Cohere.</p>
+    <h1>One scale for every query</h1>
+    <p class="standfirst">An LLM judge can rank the documents for one search query very well, and still give you
+      numbers that mean nothing next to another query's. This is how rubric-calibrated preferences (RCP) fix that.</p>
+  </header>
+
+  <nav class="calibration-scenes wide" aria-label="Calibration scenes">
+    <a href="#scene-1">Compare scores</a>
+    <a href="#scene-2">Shape a rubric curve</a>
+    <a href="#scene-3">Stretch and shift</a>
+    <a href="#scene-4">Run the fit</a>
+    <a href="#scene-5">Test its limits</a>
+  </nav>
+  <p><span class="provenance synthetic">Synthetic examples</span> The queries, judgments and criterion parameters on this page are illustrative.</p>
+
+  <!-- Scene 1 -->
+  <h2 class="scene-title" id="scene-1"><span class="numeral">1</span>Same score, different meaning</h2>
+  <p class="scene-intro">Two searches, ten documents each. An LLM judge compared each query's documents
+    against one another and gave every document a tournament score.</p>
+
+  <figure class="wide">
+    <p class="scroll-hint">Scroll sideways to see the whole chart.</p>
+    <svg id="scene1-chart" viewBox="0 0 900 250" role="img" aria-labelledby="scene1-title scene1-desc">
+      <title id="scene1-title">Tournament scores for two queries</title>
+      <desc id="scene1-desc">Two number lines of tournament scores. Highlighted: the fresh-herbs guide at −0.48 and
+        the Lisbon tram blog at −0.36.</desc>
+    </svg>
+    <figcaption><span class="provenance synthetic">Synthetic example</span> Each dot is a document, placed at its
+      tournament score. The two highlighted documents have almost the same score.</figcaption>
+  </figure>
+
+  <p><strong>Predict.</strong> Which document better answers its own query?</p>
+
+  <div class="choices controls" role="group" aria-label="Your prediction">
+    <button type="button" data-choice="herbs">The herb-storage guide</button>
+    <button type="button" data-choice="lisbon">The Lisbon tram blog</button>
+    <button type="button" data-choice="same">About the same</button>
+  </div>
+
+  <div class="reveal" id="scene1-reveal" hidden>
+    <p class="live" id="scene1-verdict" role="status" aria-live="polite"></p>
+    <figure>
+    <p class="scroll-hint">Scroll sideways to see the whole chart.</p>
+      <svg id="scene1-grids" viewBox="0 0 640 230" role="img" aria-labelledby="scene1-grid-title">
+        <title id="scene1-grid-title">Rubric answers for the two highlighted documents</title>
+      </svg>
+      <figcaption><span class="provenance synthetic">Synthetic example</span> Each row is one time the judge saw the
+        document; each column is one yes/no rubric question. Filled squares are passes.</figcaption>
+    </figure>
+    <p>Tournament scores come from comparing a query's documents <em>with each other</em>. They tell you that the
+      herb guide is middling among ten mostly useful herb documents, and that the tram blog is middling among ten
+      mostly useless Lisbon documents. A one-unit score difference represents the same modeled log-odds within each tournament. Its meaning as an absolute relevance difference can vary by query.</p>
+  </div>
+
+  <details>
+    <summary>How Bradley–Terry scores work</summary>
+  <p>A Bradley–Terry model estimates a score for each document from comparisons. In a two-document match,
+    the chance that A beats B is 1 / (1 + exp(−(score A − score B))). Equal scores give a 50% chance.
+    RCP turns ranked groups into weighted comparisons, one tournament per query. These scores describe
+    relative preferences within the query.</p>
+
+  </details>
+
+  <!-- Scene 2 -->
+  <h2 class="scene-title" id="scene-2"><span class="numeral">2</span>A shared reference</h2>
+  <p class="scene-intro">RCP asks the same judge a second kind of question: five yes/no checks that mean the same
+    thing for every query.</p>
+
+  <figure class="wide">
+    <p class="scroll-hint">Scroll sideways to see the whole chart.</p>
+    <svg id="scene2-chart" viewBox="0 0 900 290" role="img" aria-labelledby="scene2-title scene2-desc">
+      <title id="scene2-title">Probability of passing a rubric check as a function of ability</title>
+      <desc id="scene2-desc" aria-live="polite"></desc>
+    </svg>
+    <figcaption id="scene2-caption">One check. Move the sliders to change its difficulty and discrimination, and a
+      document's ability.</figcaption>
+  </figure>
+
+  <div class="controls" id="scene2-controls">
+    <label class="slider"><span>Difficulty</span><input id="s2-beta" type="range" min="-4" max="6" step="0.05" value="0"><output for="s2-beta"></output></label>
+    <label class="slider"><span>Discrimination</span><input id="s2-gamma" type="range" min="0.2" max="3" step="0.05" value="1"><output for="s2-gamma"></output></label>
+    <label class="slider"><span>Document ability θ</span><input id="s2-theta" type="range" min="-6" max="10" step="0.05" value="1"><output for="s2-theta"></output></label>
+  </div>
+  <p class="cal-equation" aria-label="Pass probability equals logistic of discrimination times ability minus difficulty">
+    P(pass) = σ(<span data-cal-term="gamma">γ</span> × (<span data-cal-term="theta">θ</span> − <span data-cal-term="beta">β</span>))
+  </p>
+  <p class="live" id="scene2-live" role="status" aria-live="polite"></p>
+
+  <div class="actions"><button type="button" id="s2-reveal" aria-expanded="false">Show all five checks</button></div>
+
+  <div class="reveal" id="scene2-reveal" hidden>
+    <p>Each color represents a criterion. The black <strong>gain</strong> curve averages their pass probabilities, weighted by discrimination. nDCG uses this value in place of a human relevance grade.</p>
+  <dl class="criteria">
+    <div><dt><span class="swatch" style="background: var(--c1)"></span>C1</dt><dd>Is the document on the query's topic?</dd></div>
+    <div><dt><span class="swatch" style="background: var(--c2)"></span>C2</dt><dd>Is it useful for the information need?</dd></div>
+    <div><dt><span class="swatch" style="background: var(--c3)"></span>C3</dt><dd>Does it match the specific entities and details asked about?</dd></div>
+    <div><dt><span class="swatch" style="background: var(--c4)"></span>C4</dt><dd>Does it directly answer the question?</dd></div>
+    <div><dt><span class="swatch" style="background: var(--c5)"></span>C5</dt><dd>Does it treat the topic in depth?</dd></div>
+  </dl>
+    <details>
+      <summary>The formulas</summary>
+      <p class="math">P(pass check c) = σ(γ<sub>c</sub> (θ − β<sub>c</sub>)), &nbsp; σ(x) = 1 / (1 + e<sup>−x</sup>)</p>
+      <p class="math">gain(θ) = Σ<sub>c</sub> γ<sub>c</sub> P<sub>c</sub>(θ) / Σ<sub>c</sub> γ<sub>c</sub></p>
+      <p>γ is discrimination and β is difficulty. In RCP the five γ and β are shared by every query and estimated
+        jointly from all of a benchmark's rubric answers. The scale's unit and zero point are arbitrary, so the fit
+        fixes them: the discriminations sum to 5 and the difficulties average 0.</p>
+    </details>
+  </div>
+
+  <!-- Scene 3 -->
+  <h2 class="scene-title" id="scene-3"><span class="numeral">3</span>Stretch and shift</h2>
+  <p class="scene-intro">The tournament estimates an order for each query. RCP keeps
+    the order and moves each query onto the shared ability scale with two numbers.</p>
+
+  <p>Take the Lisbon query from scene 1. Its tournament scores are on the top line. The bottom line is the shared
+    ability scale, with the gain curve drawn faintly behind it.</p>
+
+  <figure class="wide">
+    <p class="scroll-hint">Scroll sideways to see the whole chart.</p>
+    <svg id="scene3-chart" viewBox="0 0 900 300" role="img" aria-labelledby="scene3-title scene3-desc">
+      <title id="scene3-title">Tournament scores mapped onto the ability scale</title>
+      <desc id="scene3-desc" aria-live="polite"></desc>
+    </svg>
+    <figcaption><span class="provenance synthetic">Synthetic example</span> Lines connect each document's
+      tournament score to its position on the ability scale.</figcaption>
+  </figure>
+
+  <div class="controls">
+    <label class="slider"><span>Scale τ</span><input id="s3-tau" type="range" min="0.1" max="4" step="0.01" value="1"><output for="s3-tau"></output></label>
+    <label class="slider"><span>Shift α</span><input id="s3-alpha" type="range" min="-6" max="6" step="0.01" value="0"><output for="s3-alpha"></output></label>
+  </div>
+  <p class="live" id="scene3-live" role="status" aria-live="polite"></p>
+
+  <div class="checkpoint" id="checkpoint">
+    <p><strong>Check your understanding.</strong> Two documents for the same query have tournament scores 0.2 and 0.5.
+      Can any positive scale τ and any shift α place the 0.2 document above the 0.5 document?</p>
+    <div class="choices controls" role="group" aria-label="Your answer">
+      <button type="button" data-check="yes">Yes, with the right τ and α</button>
+      <button type="button" data-check="no">No, never</button>
+    </div>
+    <p class="live" id="checkpoint-feedback" role="status" aria-live="polite" hidden></p>
+  </div>
+
+  <p>Because τ is positive, the lines never cross: the document the tournament ranked best stays best. What changes
+    is how far up the shared scale the query sits, and how spread out it is. That decides each document's gain.</p>
+  <details>
+    <summary>What does a better fit mean?</summary>
+    <p>The objective combines how poorly these positions predict the query's rubric answers with a penalty for moving far from τ = 1, α = 0 (RCP's priors). A lower total reflects that trade-off. Prediction loss alone and agreement with people are separate questions.</p>
+  </details>
+
+  <!-- Scene 4 -->
+  <h2 class="scene-title" id="scene-4"><span class="numeral">4</span>Fit the calibration</h2>
+  <p class="scene-intro">Now three queries at once. The fit estimates τ and α for each query by minimizing rubric prediction loss plus the prior penalty.</p>
+
+  <figure class="wide cal-stage" id="optimizer-stage">
+    <svg id="scene4-chart" viewBox="0 0 900 330" role="img" aria-labelledby="scene4-title scene4-desc">
+      <title id="scene4-title">Three queries on the shared ability scale</title>
+      <desc id="scene4-desc" aria-live="polite"></desc>
+    </svg>
+    <figcaption>Dots show the current mapping. Dashes show raw scores, and optional rings show the positions used to simulate the judgments.</figcaption>
+  </figure>
+
+  <div class="cal-playback wide">
+    <div class="actions">
+      <button type="button" class="primary" id="s4-fit" disabled aria-controls="s4-timeline">Run optimizer</button>
+      <button type="button" id="s4-pause" disabled>Pause</button>
+      <button type="button" id="s4-reset">Reset</button>
+      <label class="check"><input type="checkbox" id="s4-truth"> Show simulated positions</label>
+    </div>
+    <label class="cal-timeline" for="s4-timeline">
+      <span>Newton iteration</span>
+      <input id="s4-timeline" type="range" min="0" max="1" step="1" value="0" disabled>
+      <output id="s4-iteration" for="s4-timeline" aria-hidden="true">0</output>
+    </label>
+    <p class="cal-objective-label" id="cal-objective-label">Objective <span>raw → current</span></p>
+    <div id="s4-losses" class="cal-losses" role="group" aria-labelledby="cal-objective-label"></div>
+    <p class="cal-status" id="s4-status" role="status">Run the fit to see the objective change at each accepted step.</p>
+  </div>
+
+  <details class="wide">
+    <summary>Adjust the queries by hand</summary>
+    <div class="panels controls" id="s4-panels"></div>
+  </details>
+
+  <details class="wide">
+    <summary>Final parameters and convergence checks</summary>
+  <div class="table-wrap wide">
+    <table id="s4-table">
+      <caption>Fit results. The table fills as soon as the optimizer finishes; the animation then replays its steps.</caption>
+      <thead><tr><th scope="col">Query</th><th scope="col">Before: τ, α, objective</th><th scope="col">After: τ, α, objective</th><th scope="col">Convergence</th><th scope="col">In plain words</th></tr></thead>
+      <tbody><tr><td colspan="5">Run the fit to see results.</td></tr></tbody>
+    </table>
+  </div>
+  </details>
+
+  <details>
+    <summary>What exactly is minimised</summary>
+    <p class="math">L(τ, α) = Σ<sub>answers</sub> cross-entropy(answer, P<sub>c</sub>(τ·score + α)) + (τ − 1)²/2 + α²/8</p>
+    <p>The last two terms are RCP's priors, τ ~ N(1, 1) and α ~ N(0, 2²). The illustrative criterion parameters stay fixed during this fit. The browser runs a projected Newton method and declares convergence only when the
+      projected gradient is at most 10<sup>−8</sup>. Automated tests check that it reaches the same optimum as
+      this project's Python reference, which gets there by a different route (L-BFGS-B followed by Newton steps).</p>
+    <p>The objective is a sum of the rubric prediction loss and the prior penalty, so a lower total does not
+      necessarily mean a lower prediction loss considered separately. Neither part measures agreement with human
+      judgments.</p>
+  </details>
+
+  <!-- Scene 5 -->
+  <h2 class="scene-title" id="scene-5"><span class="numeral">5</span>Challenge the model</h2>
+  <p class="scene-intro">What if the two judgments disagree? Here the tournament put the documents in exactly the
+    opposite order to their rubric answers.</p>
+
+  <figure class="wide">
+    <p class="scroll-hint">Scroll sideways to see the whole chart.</p>
+    <svg id="scene5-chart" viewBox="0 0 900 320" role="img" aria-labelledby="scene5-title scene5-desc">
+      <title id="scene5-title">A query whose tournament order contradicts its rubric answers</title>
+      <desc id="scene5-desc" aria-live="polite"></desc>
+    </svg>
+    <figcaption><span class="provenance synthetic">Synthetic example</span> Top: tournament scores, with bars showing
+      each document's rubric pass rate. Bottom: the fitted positions on the ability scale.</figcaption>
+  </figure>
+
+  <p><strong>Predict.</strong> The rubric says the documents the tournament ranked lowest are the best. What can a
+    positive stretch and a shift do about that?</p>
+
+  <div class="actions">
+    <button type="button" class="primary" id="s5-fit">Fit this query</button>
+    <button type="button" id="s5-stop">Stop the optimizer after 2 steps</button>
+  </div>
+  <div class="live" id="s5-report" role="status" aria-live="polite">Not fitted yet.</div>
+
+  <div class="reveal" id="scene5-explain" hidden>
+    <p>A positive scale cannot reverse an order. The best the fit can do is squeeze the query until every document
+      sits at practically the same point: τ reaches its lower limit and the tournament's information is switched off.
+      The ten documents then get gains that differ only far beyond any displayed precision, so this query can no
+      longer tell rankings apart.</p>
+    <p>This is a <strong>correctly handled boundary</strong>, not a failure. The optimality conditions still hold:
+      the only remaining push is towards a negative scale, which is not allowed. A <strong>failed fit</strong> looks
+      different. When the optimizer is stopped early, it reports that the convergence test was not met, and the
+      positions are not updated.</p>
+    <p>Four different questions are easy to blur here:</p>
+    <ul>
+      <li><strong>Did the optimizer converge?</strong> Yes: the optimality test passes.</li>
+      <li><strong>Is the answer on a boundary?</strong> Yes: τ sits at its lower limit, a constrained optimum rather than an error.</li>
+      <li><strong>Can the model represent the evidence?</strong> No: no positive scale reproduces a reversed order, so even a
+        perfectly optimized fit explains these answers poorly.</li>
+      <li><strong>Is the resulting evaluation valid?</strong> The fit cannot tell you. That needs an outside reference, such as
+        human relevance judgments.</li>
+    </ul>
+    <p>The example exposes an assumption: RCP trusts the tournament to order each query's documents, and uses the
+      rubric only to place and stretch that order. When the two disagree within a query, the rubric cannot correct
+      the tournament's order. This page does not measure how often that happens in real benchmarks.</p>
+  </div>
+
+  <footer>
+    <p>Synthetic data: <code>docs/data/calibration_fixture.json</code>, generated by
+      <code>scripts/export_fixtures.py</code> (seed 20261202). Method: Schmidt, Crisostomi, Lassance and Reimers,
+      <em>Rubric-Calibrated Preferences</em>, arXiv:2609.35739. Written with AI assistance.</p>
+  </footer>
+</main>
+
+<script type="module" src="js/article.js"></script>
+</body>
+</html>

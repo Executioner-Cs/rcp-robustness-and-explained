@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="favicon.ico">
+  <title>RCP Explained — An Interactive Guide and Independent Calibration Reproducibility Check</title>
+  <meta name="description" content="An independent, interactive guide to retrieval evaluation, LLM relevance judgments and rubric-calibrated preferences (RCP-nDCG).">
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body class="intro-page">
+<main class="article">
+  <nav class="site-nav" aria-label="RCP Explained">
+    <a href="index.html" aria-current="page">Introduction</a>
+    <a href="calibration.html">Calibration</a>
+    <a href="investigations.html">Investigations</a>
+    <a href="reproduce.html">Reproduce</a>
+  </nav>
+
+  <section class="wide opening" aria-labelledby="opening-title">
+    <header class="opening-lead">
+      <p class="opening-name">RCP Explained</p>
+      <h1 id="opening-title">Can a better <span class="nowrap">search engine</span> score worse?</h1>
+      <p>Two search engines answer the same question. Some results were never judged.</p>
+      <div class="opening-controls">
+        <button type="button" id="duel-toggle" disabled aria-pressed="false" aria-controls="duel">Reveal missing judgments</button>
+        <a href="#playground">Explore nDCG</a>
+      </div>
+    </header>
+    <div class="opening-experiment">
+      <p class="duel-query" id="duel-query"></p>
+      <div class="duel" id="duel" aria-label="Rankings for the same query"></div>
+      <p class="duel-key">Synthetic example · Relevance 0–3 · ? Unjudged</p>
+      <p id="duel-verdict" class="duel-verdict" role="status"></p>
+    </div>
+  </section>
+
+  <p>Inspired by <a href="https://cohere.com/blog/rcp-ndcg">Cohere’s RCP research</a>. <a href="calibration.html">Fit a calibration in your browser</a> or <a href="investigations.html#inv-5">see what changed when we refitted the released calibration</a>.</p>
+
+  <h2 class="scene-title" id="playground">How nDCG scores a ranking</h2>
+  <p class="scene-intro">Drag a result or use its arrow buttons. Select a row to follow its contribution.</p>
+
+  <p>Gain measures relevance. Discount gives results near the top more weight. nDCG compares the sum of those weighted gains with the best possible ranking.</p>
+
+  <div class="controls toggles" role="group" aria-label="Playground settings">
+    <fieldset><legend>Judgments</legend>
+      <label><input type="radio" name="pg-view" value="judged" checked> Only those that exist</label>
+      <label><input type="radio" name="pg-view" value="complete"> Complete (synthetic)</label>
+    </fieldset>
+    <fieldset><legend>Ties</legend>
+      <label><input type="checkbox" id="pg-tie"> Give positions 2 and 3 the same engine score</label>
+    </fieldset>
+  </div>
+  <div class="actions">
+    <button type="button" data-load="older">Older engine's order</button>
+    <button type="button" data-load="newer">Newer engine's order</button>
+    <button type="button" data-load="ideal">Best order for these judgments</button>
+  </div>
+
+  <div class="wide playground-grid">
+    <ol class="ranking" id="pg-ranking" aria-label="Current ranking; use the move buttons to reorder"></ol>
+    <div class="score-panel">
+      <div class="table-wrap">
+        <table id="pg-table">
+          <caption>Top five, as nDCG@5 sees them</caption>
+          <thead><tr><th scope="col">Position</th><th scope="col">Gain</th><th scope="col">Discount</th><th scope="col">Contribution</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="term-explanation" id="pg-term"></p>
+      <p class="live" id="pg-live" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <details>
+    <summary>The formulas, and the tie rule</summary>
+    <p class="math">DCG@k = Σ<sub>r=1..k</sub> gain(r) / log₂(r + 1), &nbsp; nDCG@k = DCG@k / ideal DCG@k</p>
+    <p>The ideal DCG sorts the query's judged documents by gain. When an engine gives two documents exactly the same
+      score, their order is arbitrary, so each is credited with the average gain of the tied group. This is the
+      convention RCP-nDCG uses. The browser calculation is tested against this project's Python scorer, which in turn
+      matches the upstream RCP scorer.</p>
+  </details>
+
+  <h2 class="scene-title" id="next">Where RCP comes in</h2>
+  <p>If missing judgments are the problem, an LLM judge looks like the fix: it can grade every document an engine
+    returns. RCP asks the judge two kinds of questions. First it has the judge rank each query's documents against one
+    another, in small groups, and turns those comparisons into a score per document (a Bradley–Terry model, the
+    same idea as chess ratings). Then it asks five yes/no rubric questions about each document. Combining the two puts
+    every query on one shared scale, and that scale becomes the gain in nDCG.</p>
+  <p>The next two parts explain how that combination works and test how much it can be trusted.</p>
+
+  <ol class="journey" aria-label="The path through this guide">
+    <li><a href="#duel">Search results</a><span>Two engines, one query</span></li>
+    <li><a href="#playground">Relevance judgments</a><span>How nDCG turns judgments into a score</span></li>
+    <li><a href="calibration.html#scene-1">Preference modeling</a><span>Tournament scores within a query</span></li>
+    <li><a href="calibration.html#scene-2">Rubric calibration</a><span>One shared scale across queries</span></li>
+    <li><a href="calibration.html#scene-4">Evaluation</a><span>From calibrated ability to gain</span></li>
+    <li><a href="investigations.html">Independent verification</a><span>Five checks on the released data</span></li>
+  </ol>
+
+  <h2 class="scene-title" id="reading">Further reading</h2>
+  <ul class="reading">
+    <li>Manning, Raghavan and Schütze, <a href="https://nlp.stanford.edu/IR-book/"><em>Introduction to Information Retrieval</em></a>,
+      Cambridge University Press, 2008, chapter 8 on evaluation (free online).</li>
+    <li>Järvelin and Kekäläinen, <a href="https://doi.org/10.1145/582415.582418">Cumulated gain-based evaluation of IR techniques</a>,
+      ACM Transactions on Information Systems, 2002: the origin of DCG.</li>
+    <li>Buckley and Voorhees, <a href="https://doi.org/10.1145/1008992.1009000">Retrieval evaluation with incomplete information</a>,
+      SIGIR 2004.</li>
+    <li>Schmidt, Crisostomi, Lassance and Reimers, <a href="https://arxiv.org/abs/2609.35739v1">Rubric-Calibrated Preferences:
+      Cross-Query Calibration of LLM Judgments via Item Response Theory</a>, arXiv:2609.35739, 2026.</li>
+  </ul>
+
+  <footer>
+    <p>Independent project. Not affiliated with or endorsed by Cohere. Example data:
+      <code>docs/data/intro_example.json</code> (invented). Written with AI assistance.</p>
+  </footer>
+</main>
+
+<script type="module" src="js/intro.js"></script>
+</body>
+</html>

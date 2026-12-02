@@ -1,0 +1,21 @@
+{
+ "description": "Synthetic example. Documents, grades and judgments are invented for illustration.",
+ "query": "How do I repot a cactus without hurting it?",
+ "k": 5,
+ "documents": [
+  {"id": "d1", "title": "Step-by-step cactus repotting guide", "grade": 3, "judged": true},
+  {"id": "d2", "title": "Choosing soil for cacti and succulents", "grade": 2, "judged": true},
+  {"id": "d3", "title": "Cactus care questions answered", "grade": 2, "judged": true},
+  {"id": "d4", "title": "Tools for handling spiny plants", "grade": 2, "judged": false},
+  {"id": "d5", "title": "Repotting a cactus without getting pricked", "grade": 3, "judged": false},
+  {"id": "d6", "title": "General houseplant repotting tips", "grade": 1, "judged": true},
+  {"id": "d7", "title": "A history of cactus cultivation", "grade": 0, "judged": true},
+  {"id": "d8", "title": "Desert plants of the American southwest", "grade": 0, "judged": true},
+  {"id": "d9", "title": "Where to buy cacti online", "grade": 0, "judged": true},
+  {"id": "d10", "title": "Signs your cactus has outgrown its pot", "grade": 3, "judged": false}
+ ],
+ "systems": {
+  "older": ["d1", "d2", "d3", "d6", "d7"],
+  "newer": ["d5", "d10", "d1", "d4", "d2"]
+ }
+}

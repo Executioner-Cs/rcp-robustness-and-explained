@@ -1,0 +1,15 @@
+Python: 3.13.2
+pip: 26.3
+Platform: Linux x86_64 (WSL2)
+Kernel: 6.18.33.2-microsoft-standard-WSL2
+
+Upstream repository: https://github.com/cohere-ai/rcp
+Upstream commit: 7ca1241452bb8beb2a4b2658be7b656db3e94d64
+
+Local upstream packages:
+- packages/configkit
+- packages/rcp-core
+- packages/rcp
+
+requirements-lock.txt records installed non-local package versions.
+Upstream packages must be installed from the pinned commit.

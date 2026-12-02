@@ -1,0 +1,71 @@
+# RCP Explained
+
+**An Interactive Guide and Independent Calibration Reproducibility Check**
+
+Can a better search engine get a worse score? Reveal missing judgments, reorder search results, and fit a rubric calibration in your browser. The guide starts with nDCG and builds up to Cohere’s Rubric-Calibrated Preferences (RCP).
+
+| Explore | What you can do |
+| --- | --- |
+| [Ranking playground](docs/index.html#playground) | Change document order, add a tie, and see how nDCG responds. |
+| [Calibration](docs/calibration.html#scene-4) | Fit the scale and shift that map one query’s tournament scores onto the shared rubric scale. |
+| [Independent checks](docs/investigations.html#inv-5) | Compare the released and refitted calibration and see what changed at query and leaderboard level. |
+
+[Open the interactive guide](https://executioner-cs.github.io/rcp-robustness/). For a local preview, run this and open <http://localhost:8000>.
+
+```bash
+python3 -m http.server -d docs 8000
+```
+
+## The conditional refit
+
+Cohere’s [release-2 table checks](https://raw.githubusercontent.com/cohere-ai/rcp/7ca1241452bb8beb2a4b2658be7b656db3e94d64/experiments/README.md) recompute results using released gains and explicitly leave 2PL calibration refitting outside their scope. This project holds the released tournament scores and five published criterion parameter pairs fixed and refits the scale and shift for each query against the released rubric answers.
+
+Across 150 development queries in FiQA, FEVER and NFCorpus, the specified objective decreased for every query. The largest single-query RCP-nDCG@10 change was **5.27 percentage points**. The largest change in a reranker’s task mean was **0.139 points**, with **no pairwise ordering reversals** across those tasks. The cause of the numerical difference remains open. This check covers conditional optimization on three development tasks and supports no conclusion about human agreement.
+
+The guide also reports a separate 30-draw query bootstrap comparing fixed and jointly refitted rubric parameters, retrospective judgment removal, and a variance approximation that failed its original acceptance criteria. These are exploratory development findings. The protocol remained in development and no held-out confirmation was run. See the [claims ledger](CLAIMS.md) for definitions and provenance.
+
+## Reproduce the conditional refit
+
+Use Python 3.13 and a CPU. Node.js 22 runs the optional browser math tests. Run from the repository root.
+
+```bash
+python3.13 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-lock.txt
+
+git clone https://github.com/cohere-ai/rcp.git upstream-rcp
+git -C upstream-rcp checkout --detach "$(cat upstream-commit.txt)"
+python -m pip install ./upstream-rcp/packages/configkit ./upstream-rcp/packages/rcp-core ./upstream-rcp/packages/rcp
+(cd upstream-rcp && python experiments/fetch_data.py leaderboards)
+
+revision=cb6c981c80a70b6a46f8b7ba3a60206a9fab5d8e
+hf download fabianschmidt-cohere/rcp-ndcg-nanobeir \
+  --repo-type dataset --revision "$revision" \
+  --include provenance/judge_criteria/NanoFiQA2018Retrieval.parquet \
+  --include provenance/judge_criteria/NanoFEVERRetrieval.parquet \
+  --include provenance/judge_criteria/NanoNFCorpusRetrieval.parquet \
+  --include provenance/item_params.qwen35.json \
+  --local-dir "data/raw/nanobeir/$revision"
+
+export OPENBLAS_NUM_THREADS=1
+mkdir -p results/development
+python -m experiments.released_calibration_discrepancy
+python -m scripts.verify_discrepancy_artifact
+```
+
+The script creates a CSV and a JSON summary and expects both paths to be absent. Use a fresh checkout or move the previous outputs before repeating the command. The independent verifier reevaluates both parameter sets and rebuilds the score comparisons. The [Reproduce page](docs/reproduce.html) maps the other checks to their code. The site ships with rendered-data inputs for those figures, while the original experiment artifacts cited in the ledger are retained in the research workspace.
+
+Run the Python and JavaScript regression checks after setup.
+
+```bash
+python -m tests.test_calibration
+python -m tests.test_joint_calibration
+python -m tests.test_scoring
+node --test docs/js/*.test.mjs
+```
+
+## Credit and licensing
+
+An independent project inspired by Fabian David Schmidt, Donato Crisostomi, Carlos Lassance and Nils Reimers, [*Rubric-Calibrated Preferences*](https://arxiv.org/abs/2609.35739v1). No affiliation with or endorsement by Cohere. Developed with AI assistance.
+
+Original code is [Apache-2.0](LICENSE). Original educational content is CC BY 4.0. [Licensing and attribution](CONTENT_LICENSE.md) identifies the upstream code, datasets and published parameter values.

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="favicon.ico">
+  <title>Reproduce — RCP Explained</title>
+  <meta name="description" content="From the RCP paper to code to verified results: where each idea lives and how to rerun it.">
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<main class="article">
+  <nav class="site-nav" aria-label="RCP Explained">
+    <a href="index.html">Introduction</a>
+    <a href="calibration.html">Calibration</a>
+    <a href="investigations.html">Investigations</a>
+    <a href="reproduce.html" aria-current="page">Reproduce</a>
+  </nav>
+
+  <header class="masthead">
+    <p class="independence">RCP Explained is an independent, unofficial guide. It is not affiliated with or endorsed by Cohere.</p>
+    <h1>Reproduce it yourself</h1>
+    <p class="standfirst">Run the conditional calibration refit and trace the guide’s figures to their inputs.</p>
+  </header>
+
+  <p>The evidence comes from development checks on three of NanoBEIR’s thirteen tasks. The query examples
+    are synthetic. The project was developed with AI assistance.</p>
+
+  <h2 class="scene-title" id="map">From paper to result</h2>
+  <p>Paper sections refer to arXiv:2609.35739 v1. Upstream paths refer to <code>cohere-ai/rcp</code> at commit
+    <code>7ca1241</code>.</p>
+
+  <div class="table-wrap wide">
+    <table class="map">
+      <thead><tr><th scope="col">Idea</th><th scope="col">Paper</th><th scope="col">Upstream code</th><th scope="col">This project</th><th scope="col">Verified by</th><th scope="col">Shown in</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">nDCG with tied scores</th><td>App. B.1</td><td><code>rcp_core/metric.py</code> <code>ndcg</code></td><td><code>src/metrics.py</code>, <code>docs/js/ndcg.js</code></td><td><code>tests/test_scoring.py</code> (against upstream), <code>docs/js/ndcg.test.mjs</code></td><td><a href="index.html#playground">Introduction</a></td></tr>
+        <tr><th scope="row">Tournament scores</th><td>§3.1, App. C.2</td><td><code>rcp/judging/judging.py</code> <code>run_tournament</code></td><td>Not reimplemented; released scores are used</td><td>—</td><td><a href="calibration.html#scene-1">Calibration 1</a></td></tr>
+        <tr><th scope="row">Rubric schedule</th><td>App. C.2</td><td><code>rcp/judging/judging.py</code> <code>_run_rubric</code></td><td><code>src/sampling.py</code></td><td><code>tests/test_scoring.py</code> (phase sampling tests)</td><td><a href="investigations.html#inv-2">Investigation 2</a></td></tr>
+        <tr><th scope="row">Rubric curves and gain</th><td>§3, App. I.1</td><td><code>rcp_core/gain.py</code> <code>gain</code></td><td><code>src/gain.py</code>, <code>docs/js/rcp-math.js</code></td><td><code>tests/test_scoring.py</code> (released gain reconstruction), <code>docs/js/rcp-math.test.mjs</code></td><td><a href="calibration.html#scene-2">Calibration 2</a></td></tr>
+        <tr><th scope="row">Per-query calibration</th><td>App. C.3, Eq. 7</td><td><code>rcp_core/irt/_tournament_2pl.py</code> (loss and regularisation)</td><td><code>src/calibration.py</code>, <code>docs/js/rcp-math.js</code></td><td><code>tests/test_calibration.py</code>, <code>docs/js/rcp-math.test.mjs</code></td><td><a href="calibration.html#scene-4">Calibration 4–5</a>, <a href="investigations.html#inv-5">Investigation 5</a></td></tr>
+        <tr><th scope="row">Joint calibration</th><td>App. C.3</td><td><code>Tournament2PLCalibrator.fit</code></td><td><code>src/joint_calibration.py</code></td><td><code>tests/test_joint_calibration.py</code>, <code>tests/test_newton_first.py</code></td><td><a href="investigations.html#inv-3">Investigation 3</a></td></tr>
+        <tr><th scope="row">Query bootstrap</th><td>App. B.3</td><td><code>rcp.evaluate(bootstrap=…)</code></td><td><code>experiments/pooled_joint_bootstrap.py</code></td><td><code>scripts/verify_pooled_artifacts.py</code></td><td><a href="investigations.html#inv-3">Investigation 3</a></td></tr>
+        <tr><th scope="row">Judgment removal</th><td>Related: App. C.4</td><td>—</td><td><code>experiments/phase_validation.py</code>, <code>experiments/development_thinning.py</code></td><td>Assertions in <code>scripts/export_site_data.py</code></td><td><a href="investigations.html#inv-2">Investigations 2</a>, <a href="investigations.html#inv-4">4</a></td></tr>
+        <tr><th scope="row">Released versus reoptimized</th><td>—</td><td>—</td><td><code>experiments/released_calibration_discrepancy.py</code></td><td><code>scripts/verify_discrepancy_artifact.py</code></td><td><a href="investigations.html#inv-5">Investigation 5</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 class="scene-title" id="versions">Pinned versions</h2>
+  <dl class="definitions">
+    <div><dt>Upstream code</dt><dd><code>cohere-ai/rcp</code> commit <code>7ca1241452bb8beb2a4b2658be7b656db3e94d64</code></dd></div>
+    <div><dt>NanoBEIR data</dt><dd><code>fabianschmidt-cohere/rcp-ndcg-nanobeir</code> revision <code>cb6c981c80a70b6a46f8b7ba3a60206a9fab5d8e</code> (release 2)</dd></div>
+    <div><dt>Paper</dt><dd>arXiv:2609.35739 v1. Upstream states that release 2 carries the numbers of a v2 that is not yet public; we could not check this.</dd></div>
+  </dl>
+
+  <h2 class="scene-title" id="commands">Commands</h2>
+  <p>Install and download the pinned inputs using the repository README, then run these commands from its root.</p>
+  <pre class="commands"><code>source .venv/bin/activate
+export OPENBLAS_NUM_THREADS=1
+node --test docs/js/*.test.mjs
+mkdir -p results/development
+python -m experiments.released_calibration_discrepancy
+python -m scripts.verify_discrepancy_artifact</code></pre>
+
+  <p>The refit writes a new CSV and JSON summary under <code>results/development/</code>. Use a clean output
+    directory on the first run. The reproduction script writes the numerical results locally using the benchmark files you download from their source.</p>
+
+  <footer>
+    <p>Independent project. Not affiliated with or endorsed by Cohere. Written with AI assistance.</p>
+  </footer>
+</main>
+<script type="module">
+  if (new URLSearchParams(location.search).has("layoutcheck")) import("./js/layout-check.js").then((m) => m.run());
+</script>
+</body>
+</html>

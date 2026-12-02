@@ -1,0 +1,362 @@
+import hashlib
+import json
+
+import numpy as np
+import pandas as pd
+
+from src.calibration import fit_all_queries
+from src.gain import rcp_gain
+from src.metrics import ndcg
+
+
+REVISION = "cb6c981c80a70b6a46f8b7ba3a60206a9fab5d8e"
+
+CRITERION_COLUMNS = ["C1", "C2", "C3", "C4", "C5"]
+
+DEVELOPMENT_TASKS = (
+    "NanoFiQA2018Retrieval",
+    "NanoFEVERRetrieval",
+    "NanoNFCorpusRetrieval"
+)
+
+# Paths are relative to the repository root; run from there.
+DATA_DIR = f"upstream-rcp/experiments/data/rcp-ndcg-nanobeir/{REVISION}"
+RAW_DIR = f"data/raw/nanobeir/{REVISION}"
+
+# SHA-256 of every released file load_task reads, recorded 2026-12-02.
+# A mismatch means the local copy is not the released bytes.
+DATA_SHA256 = {
+    f"{DATA_DIR}/provenance/runs/NanoFiQA2018Retrieval.parquet":
+        "4240eb3f1d395a55406f287428cdce408edb5e9c88f00addeba366e459e4a92c",
+    f"{DATA_DIR}/provenance/runs/NanoFEVERRetrieval.parquet":
+        "a75e77b03b191cb1c8f596faf2a68808d41284918deed4deab97df3210c1db1c",
+    f"{DATA_DIR}/provenance/runs/NanoNFCorpusRetrieval.parquet":
+        "9ca3e89a5b5c37f4a2f5be007d7c11ecaf00f6668ebbeafb678855ec8342196d",
+    f"{RAW_DIR}/provenance/judge_criteria/NanoFiQA2018Retrieval.parquet":
+        "88c209d22ca4633e89ec2ca69dd4bb9238e2cd62ad5b13406869859f0742ed9c",
+    f"{RAW_DIR}/provenance/judge_criteria/NanoFEVERRetrieval.parquet":
+        "f889e00c9a9378a35b2faf54a7c2a4a94edbddd4bd4709a551c3f6d02f9009a6",
+    f"{RAW_DIR}/provenance/judge_criteria/NanoNFCorpusRetrieval.parquet":
+        "abcc47f0c8525c30a16ced6954b2cb2d46ef144058957fc6a772c579d68bdc5f",
+    f"{RAW_DIR}/provenance/item_params.qwen35.json":
+        "4dc636324d72b4cd85a0c6a48370cdf8bc614754fbc20b5856f17a7b453db086",
+}
+
+
+def check_sha256(path, expected):
+    with open(path, "rb") as file:
+        actual = hashlib.sha256(file.read()).hexdigest()
+
+    if actual != expected:
+        raise ValueError(
+            f"{path} does not match the released file "
+            f"(sha256 {actual}, expected {expected})"
+        )
+
+
+def check(condition, message):
+    # Explicit check instead of assert, which python -O removes.
+    if not condition:
+        raise ValueError(message)
+
+
+def load_task(task):
+    if task not in DEVELOPMENT_TASKS:
+        raise ValueError(
+            f"Task {task} is not an approved development task"
+        )
+
+    runs_path = f"{DATA_DIR}/provenance/runs/{task}.parquet"
+    judgments_path = (
+        f"{RAW_DIR}/provenance/judge_criteria/{task}.parquet"
+    )
+    parameters_path = f"{RAW_DIR}/provenance/item_params.qwen35.json"
+
+    for path in (runs_path, judgments_path, parameters_path):
+        check_sha256(path, DATA_SHA256[path])
+
+    runs = pd.read_parquet(runs_path)
+
+    judgments = pd.read_parquet(judgments_path)
+
+    with open(parameters_path) as file:
+        parameters = json.load(file)
+
+    gamma = np.array(parameters["gamma"])
+    beta = np.array(parameters["beta"])
+
+    judges = runs[runs["is_judge"] == True]
+
+    tournament = judges[
+        judges["model"].str.contains("tournament")
+    ].rename(
+        columns={"score": "tournament_score"}
+    )
+
+    candidates = tournament[
+        ["query-id", "corpus-id", "tournament_score"]
+    ].copy()
+
+    rerankers = runs[
+        runs["is_judge"] == False
+    ].rename(
+        columns={"score": "model_score"}
+    )
+
+    observations = judgments.merge(
+        candidates,
+        on=["query-id", "corpus-id"],
+        how="left",
+        validate="many_to_one"
+    )
+
+    # Validate the released observations and item parameters.
+    check(not observations.empty, "No judge observations")
+    check(not candidates.empty, "No tournament candidates")
+    check(not rerankers.empty, "No reranker runs")
+
+    check(
+        observations["tournament_score"].notna().all(),
+        "Judged pair has no tournament score"
+    )
+    check(
+        observations[CRITERION_COLUMNS].isin([0, 1]).all().all(),
+        "Criterion judgments must be 0 or 1"
+    )
+    check(
+        observations["finish_reason"].eq("stop").all(),
+        "Judge call did not finish with 'stop'"
+    )
+
+    check(
+        gamma.shape == beta.shape == (len(CRITERION_COLUMNS),),
+        "Item parameters must have one value per criterion"
+    )
+    check(np.isfinite(gamma).all(), "Nonfinite gamma")
+    check(np.isfinite(beta).all(), "Nonfinite beta")
+    check((gamma > 0).all(), "Gamma must be positive")
+
+    check(
+        np.isfinite(candidates["tournament_score"]).all(),
+        "Nonfinite tournament score"
+    )
+    check(
+        np.isfinite(rerankers["model_score"]).all(),
+        "Nonfinite reranker score"
+    )
+
+    check(
+        not candidates.duplicated(["query-id", "corpus-id"]).any(),
+        "Duplicate tournament candidate pairs"
+    )
+
+    check(
+        not rerankers.duplicated(
+            ["model", "query-id", "corpus-id"]
+        ).any(),
+        "Duplicate reranker candidate pairs"
+    )
+
+    check(
+        not observations.duplicated(
+            ["query-id", "call_index", "corpus-id"]
+        ).any(),
+        "Duplicate judge observations"
+    )
+
+    # The three development tasks use complete released
+    # RCP evaluation pools. Preserve the candidate universe.
+    candidate_pairs = set(
+        zip(candidates["query-id"], candidates["corpus-id"])
+    )
+
+    judgment_pairs = set(
+        zip(observations["query-id"], observations["corpus-id"])
+    )
+
+    reranker_pairs = set(
+        zip(rerankers["query-id"], rerankers["corpus-id"])
+    )
+
+    check(
+        judgment_pairs == candidate_pairs,
+        "Judged pairs differ from the tournament candidate pool"
+    )
+    check(
+        reranker_pairs == candidate_pairs,
+        "Reranker pairs differ from the tournament candidate pool"
+    )
+
+    candidate_counts = candidates.groupby("query-id").size()
+
+    run_counts = rerankers.groupby(
+        ["model", "query-id"]
+    ).size()
+
+    check(
+        len(run_counts) == (
+            rerankers["model"].nunique() * len(candidate_counts)
+        ),
+        "Some reranker is missing a query"
+    )
+
+    check(
+        all(
+            count == candidate_counts[query_id]
+            for (model, query_id), count in run_counts.items()
+        ),
+        "Some reranker does not score the full pool of a query"
+    )
+
+    return observations, candidates, rerankers, gamma, beta
+
+
+def score_queries(
+    parameters,
+    candidates,
+    rerankers,
+    gamma,
+    beta,
+    k=10
+):
+    if set(parameters["query-id"]) != set(candidates["query-id"]):
+        raise ValueError(
+            "Calibration queries do not match the evaluation pool"
+        )
+
+    calibrated = candidates.merge(
+        parameters[["query-id", "tau", "alpha"]],
+        on="query-id",
+        how="left",
+        validate="many_to_one"
+    )
+
+    check(
+        np.isfinite(calibrated[["tau", "alpha"]]).all().all(),
+        "Nonfinite calibration parameters"
+    )
+    check((calibrated["tau"] > 0).all(), "Tau must be positive")
+
+    calibrated["theta"] = (
+        calibrated["tau"] * calibrated["tournament_score"]
+        + calibrated["alpha"]
+    )
+
+    calibrated["gain"] = calibrated["theta"].apply(
+        lambda theta: rcp_gain(theta, gamma, beta)
+    )
+
+    # Gains are weighted means of probabilities; outside [0, 1] is a bug.
+    if not calibrated["gain"].between(0, 1).all():
+        raise RuntimeError("Gain outside [0, 1]")
+
+    evaluation = rerankers.merge(
+        calibrated[["query-id", "corpus-id", "gain"]],
+        on=["query-id", "corpus-id"],
+        how="left",
+        validate="many_to_one"
+    )
+
+    if evaluation.empty or evaluation["gain"].isna().any():
+        raise ValueError(
+            "Reranker scores contain missing or unknown candidate pairs"
+        )
+
+    if evaluation.duplicated(
+        ["model", "query-id", "corpus-id"]
+    ).any():
+        raise ValueError(
+            "Duplicate reranker candidate pairs"
+        )
+
+    candidate_counts = candidates.groupby("query-id").size()
+
+    run_counts = evaluation.groupby(
+        ["model", "query-id"]
+    ).size()
+
+    expected_run_count = (
+        evaluation["model"].nunique() * len(candidate_counts)
+    )
+
+    if len(run_counts) != expected_run_count or not all(
+        count == candidate_counts[query_id]
+        for (model, query_id), count in run_counts.items()
+    ):
+        raise ValueError(
+            "Every reranker must score the full pool for every query"
+        )
+
+    results = []
+
+    for (model, query_id), group in evaluation.groupby(
+        ["model", "query-id"]
+    ):
+        score = ndcg(
+            group["model_score"].tolist(),
+            group["gain"].tolist(),
+            k=k
+        )
+
+        results.append([
+            model,
+            query_id,
+            score
+        ])
+
+    results = pd.DataFrame(
+        results,
+        columns=["model", "query-id", "rcp_ndcg"]
+    )
+
+    if not results["rcp_ndcg"].between(0, 1 + 1e-12).all():
+        raise RuntimeError("RCP-nDCG outside [0, 1]")
+
+    return results
+
+
+def evaluate(
+    observations,
+    candidates,
+    rerankers,
+    gamma,
+    beta,
+    k=10
+):
+    if (
+        observations.empty
+        or set(observations["query-id"]) != set(candidates["query-id"])
+    ):
+        raise ValueError(
+            "Calibration evidence must cover every evaluation query"
+        )
+
+    fits = pd.DataFrame(
+        fit_all_queries(
+            observations,
+            CRITERION_COLUMNS,
+            gamma,
+            beta
+        )
+    )
+
+    failed_queries = fits.loc[
+        ~fits["converged"],
+        "query-id"
+    ].tolist()
+
+    if failed_queries:
+        raise RuntimeError(
+            f"Calibration did not converge for queries: {failed_queries}"
+        )
+
+    results = score_queries(
+        fits,
+        candidates,
+        rerankers,
+        gamma,
+        beta,
+        k
+    )
+
+    return results, fits

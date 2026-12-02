@@ -1,0 +1,133 @@
+import numpy as np
+import pandas as pd
+from rcp.judging.schedule import RubricSchedule
+
+
+def sample_calls(observations, fraction, seed):
+    if not 0 < fraction <= 1:
+        raise ValueError("Fraction must be between 0 and 1")
+
+    if not observations.index.is_unique:
+        raise ValueError("Mixed sampling requires unique row indices")
+
+    rng = np.random.default_rng(seed)
+
+    selected_indices = []
+
+    for query_id, group in observations.groupby("query-id"):
+        available_calls = group["call_index"].unique()
+
+        number_of_calls = max(
+            1, round(len(available_calls) * fraction)
+        )
+
+        selected_calls = rng.choice(
+            available_calls,
+            size=number_of_calls,
+            replace=False
+        )
+
+        selected_rows = group[
+            group["call_index"].isin(selected_calls)
+        ]
+
+        selected_indices.extend(selected_rows.index.tolist())
+
+    return observations.loc[selected_indices].copy()
+
+
+def sample_phase_calls(
+    observations,
+    pool_sizes,
+    phase_one_fraction,
+    phase_two_fraction,
+    seed
+):
+    if not 0 < phase_one_fraction <= 1:
+        raise ValueError(
+            "Phase 1 fraction must be greater than 0 and at most 1"
+        )
+
+    if not 0 <= phase_two_fraction <= 1:
+        raise ValueError(
+            "Phase 2 fraction must be between 0 and 1"
+        )
+
+    if set(observations["query-id"]) != set(pool_sizes.keys()):
+        raise ValueError(
+            "Observation queries do not match the evaluation pools"
+        )
+
+    if observations.empty:
+        return observations.copy()
+
+    rng = np.random.default_rng(seed)
+    schedule = RubricSchedule()
+
+    selected_groups = []
+
+    for query_id, group in observations.groupby("query-id"):
+        available_calls = np.sort(
+            group["call_index"].unique()
+        )
+
+        phase_one_count, phase_two_count = schedule.windows_for(
+            pool_sizes[query_id]
+        )
+
+        total_windows = phase_one_count + phase_two_count
+
+        if not np.isin(
+            available_calls, np.arange(total_windows)
+        ).all():
+            raise ValueError(
+                f"Invalid call index for query {query_id}"
+            )
+
+        phase_one_calls = available_calls[
+            available_calls < phase_one_count
+        ]
+
+        phase_two_calls = available_calls[
+            available_calls >= phase_one_count
+        ]
+
+        if len(phase_one_calls) == 0:
+            raise ValueError(
+                f"No Phase 1 observations for query {query_id}"
+            )
+
+        if (
+            phase_two_fraction > 0
+            and phase_two_count > 0
+            and len(phase_two_calls) == 0
+        ):
+            raise ValueError(
+                f"No Phase 2 observations for query {query_id}"
+            )
+
+        selected_calls = []
+
+        for phase_calls, fraction in [
+            (phase_one_calls, phase_one_fraction),
+            (phase_two_calls, phase_two_fraction)
+        ]:
+            # Permute regardless of fraction to preserve nested budgets.
+            shuffled_calls = rng.permutation(phase_calls)
+
+            retained_count = round(len(phase_calls) * fraction)
+
+            if fraction > 0 and len(phase_calls) > 0:
+                retained_count = max(1, retained_count)
+
+            selected_calls.extend(
+                shuffled_calls[:retained_count]
+            )
+
+        selected_rows = group[
+            group["call_index"].isin(selected_calls)
+        ]
+
+        selected_groups.append(selected_rows)
+
+    return pd.concat(selected_groups).copy()
