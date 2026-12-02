@@ -61,7 +61,9 @@ export OPENBLAS_NUM_THREADS=1
 node --test docs/js/*.test.mjs
 mkdir -p results/development
 python -m experiments.released_calibration_discrepancy
-python -m scripts.verify_discrepancy_artifact</code></pre>
+python -m scripts.verify_discrepancy_artifact
+mkdir -p results/bright
+PYTHONPATH=upstream-rcp/experiments python -m experiments.theoremqa_gold_ids</code></pre>
 
   <p>The refit writes a new CSV and JSON summary under <code>results/development/</code>. Use a clean output
     directory on the first run. The reproduction script writes the numerical results locally using the benchmark files you download from their source.</p>

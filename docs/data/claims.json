@@ -208,6 +208,58 @@
   "redistribution": "CC BY 4.0 with attribution (CONTENT_LICENSE.md)"
  },
  {
+  "id": "theoremqa.changed_gold_sets",
+  "statement": "TheoremQA Theorems queries whose gold ids differ between xlangai/BRIGHT@a75a0eb4 and xlangai/BRIGHT@2f6b290f",
+  "value": 27,
+  "unit": "",
+  "source": "results/bright/theoremqa_gold_ids_summary.json",
+  "source_sha256": "f5e8a582cbf015fe60b9006278caee481422178bbf968a11beda9e18eb75f316",
+  "aggregation": "Count over the 58 hub queries, comparing gold-id sets.",
+  "status": "verified-artifact",
+  "finding": "Supports upstream's documented explanation of its 25 known deviations; does not identify which later revision the paper used",
+  "scope": "BRIGHT qrel-nDCG@10, TheoremQA Theorems cells and BRIGHT means for 14 rerankers; only the TheoremQA Theorems positives are replaced, scored with upstream's own code",
+  "redistribution": "CC BY 4.0 with attribution (CONTENT_LICENSE.md)"
+ },
+ {
+  "id": "theoremqa.hub_matches",
+  "statement": "Values matching the paper at one decimal with the hub gold ids (xlangai/BRIGHT@a75a0eb4)",
+  "value": 3,
+  "unit": "",
+  "source": "results/bright/theoremqa_gold_ids.csv",
+  "source_sha256": "ba2818ee7d66c12878c3b392a8ed3a7b61daa9655832dcd7ac16f9e6bddcba3b",
+  "aggregation": "Count of 28 values (14 cells, 14 means), round(x, 1) == printed.",
+  "status": "verified-artifact",
+  "finding": "Supports upstream's documented explanation of its 25 known deviations; does not identify which later revision the paper used",
+  "scope": "BRIGHT qrel-nDCG@10, TheoremQA Theorems cells and BRIGHT means for 14 rerankers; only the TheoremQA Theorems positives are replaced, scored with upstream's own code",
+  "redistribution": "CC BY 4.0 with attribution (CONTENT_LICENSE.md)"
+ },
+ {
+  "id": "theoremqa.later_matches",
+  "statement": "Values matching the paper at one decimal with the later gold ids (xlangai/BRIGHT@2f6b290f)",
+  "value": 28,
+  "unit": "",
+  "source": "results/bright/theoremqa_gold_ids.csv",
+  "source_sha256": "ba2818ee7d66c12878c3b392a8ed3a7b61daa9655832dcd7ac16f9e6bddcba3b",
+  "aggregation": "Count of 28 values (14 cells, 14 means), round(x, 1) == printed.",
+  "status": "verified-artifact",
+  "finding": "Supports upstream's documented explanation of its 25 known deviations; does not identify which later revision the paper used",
+  "scope": "BRIGHT qrel-nDCG@10, TheoremQA Theorems cells and BRIGHT means for 14 rerankers; only the TheoremQA Theorems positives are replaced, scored with upstream's own code",
+  "redistribution": "CC BY 4.0 with attribution (CONTENT_LICENSE.md)"
+ },
+ {
+  "id": "theoremqa.max_abs_difference",
+  "statement": "Largest absolute difference from the printed paper value with the later gold ids",
+  "value": 0.04708620689655163,
+  "unit": "pp",
+  "source": "results/bright/theoremqa_gold_ids.csv",
+  "source_sha256": "ba2818ee7d66c12878c3b392a8ed3a7b61daa9655832dcd7ac16f9e6bddcba3b",
+  "aggregation": "Maximum over the 28 values of |ours - printed|.",
+  "status": "verified-artifact",
+  "finding": "Supports upstream's documented explanation of its 25 known deviations; does not identify which later revision the paper used",
+  "scope": "BRIGHT qrel-nDCG@10, TheoremQA Theorems cells and BRIGHT means for 14 rerankers; only the TheoremQA Theorems positives are replaced, scored with upstream's own code",
+  "redistribution": "CC BY 4.0 with attribution (CONTENT_LICENSE.md)"
+ },
+ {
   "id": "pooled.replicates",
   "statement": "Matched query-cluster bootstrap replicates",
   "value": 30,

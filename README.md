@@ -51,6 +51,9 @@ export OPENBLAS_NUM_THREADS=1
 mkdir -p results/development
 python -m experiments.released_calibration_discrepancy
 python -m scripts.verify_discrepancy_artifact
+
+mkdir -p results/bright
+PYTHONPATH=upstream-rcp/experiments python -m experiments.theoremqa_gold_ids
 ```
 
 The script creates a CSV and a JSON summary and expects both paths to be absent. Use a fresh checkout or move the previous outputs before repeating the command. The independent verifier reevaluates both parameter sets and rebuilds the score comparisons. The [Reproduce page](docs/reproduce.html) maps the other checks to their code.

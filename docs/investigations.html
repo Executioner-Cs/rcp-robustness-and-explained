@@ -61,6 +61,9 @@
 
   <h2 class="scene-title" id="inv-1">Recomputing the released tables</h2>
   <p>At commit <code>7ca1241</code>, Cohere’s reproduction script checked 1,171 values and all passed: 1,146 within its tolerances and 25 within a documented, enforced bound. The 25 are BRIGHT qrel-nDCG@10 values for TheoremQA Theorems (14 cells and 11 means), which upstream attributes to gold labels from a later BRIGHT revision. No RCP-nDCG value is among them.
+    We tested that explanation with upstream’s own scoring code. With the gold ids of BRIGHT revision
+    <code>2f6b290f</code> (July 2024), all 28 affected values (14 cells and 14 means) match the paper at its printed
+    precision, against 3 of 28 with the hub’s labels. <a href="reproduce.html#commands">Run the check.</a>
     The <a href="https://raw.githubusercontent.com/cohere-ai/rcp/7ca1241452bb8beb2a4b2658be7b656db3e94d64/experiments/README.md">upstream guide</a>
     explains that these checks use released gains and exclude re-estimating the 2PL calibration.
     The <a href="#inv-5">conditional refit</a> checks how one part of that fit behaves.</p>
