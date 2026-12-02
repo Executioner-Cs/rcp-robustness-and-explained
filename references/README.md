@@ -1,0 +1,1 @@
+**Publication note (added 2026-12-02).** `research_design.md` is published verbatim from the project's private development repository. Commit hashes refer to that private history. `TODO.md` and `references/01_RCP_nDCG_Robustness.md` are internal planning notes and are not included. "The user" refers to the project author.

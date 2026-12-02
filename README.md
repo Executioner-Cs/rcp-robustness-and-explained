@@ -53,7 +53,22 @@ python -m experiments.released_calibration_discrepancy
 python -m scripts.verify_discrepancy_artifact
 ```
 
-The script creates a CSV and a JSON summary and expects both paths to be absent. Use a fresh checkout or move the previous outputs before repeating the command. The independent verifier reevaluates both parameter sets and rebuilds the score comparisons. The [Reproduce page](docs/reproduce.html) maps the other checks to their code. The site ships with rendered-data inputs for those figures, while the original experiment artifacts cited in the ledger are retained in the research workspace.
+The script creates a CSV and a JSON summary and expects both paths to be absent. Use a fresh checkout or move the previous outputs before repeating the command. The independent verifier reevaluates both parameter sets and rebuilds the score comparisons. The [Reproduce page](docs/reproduce.html) maps the other checks to their code.
+
+## Check the claims ledger
+
+Every number in [CLAIMS.md](CLAIMS.md) names its source file, and `docs/data/claims.json` records that file's SHA-256. The source files are in the results archive attached to the [`results-2026-12-02` release](https://github.com/Executioner-Cs/rcp-robustness-and-explained/releases/tag/results-2026-12-02). After the setup above, run from the repository root:
+
+```bash
+gh release download results-2026-12-02 -R Executioner-Cs/rcp-robustness-and-explained
+sha256sum -c rcp-robustness-results-2026-12-02.zip.sha256
+unzip rcp-robustness-results-2026-12-02.zip
+sha256sum -c results/SHA256SUMS
+python -m scripts.export_site_data
+git diff --exit-code CLAIMS.md docs/data
+```
+
+The last command prints nothing when the archive reproduces the ledger exactly. The protocol thresholds cited in the ledger come from [references/research_design.md](references/research_design.md).
 
 Run the Python and JavaScript regression checks after setup.
 
@@ -61,7 +76,15 @@ Run the Python and JavaScript regression checks after setup.
 python -m tests.test_calibration
 python -m tests.test_joint_calibration
 python -m tests.test_scoring
+python -m tests.test_uncertainty
 node --test docs/js/*.test.mjs
+```
+
+With the results archive unpacked, also run:
+
+```bash
+python -m tests.test_newton_first
+python -m tests.test_site_data
 ```
 
 ## Credit and licensing

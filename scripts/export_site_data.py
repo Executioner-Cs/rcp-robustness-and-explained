@@ -13,7 +13,7 @@ import pandas as pd
 # Three separate labels per claim:
 #   status        = numerical provenance (how the number is known and checked)
 #   finding       = scientific standing (what the number can support)
-#   redistribution = legal clearance for public release (see RELEASE_BLOCKERS.md)
+#   redistribution = licence under which the value is shared (see CONTENT_LICENSE.md)
 
 REVISION = "cb6c981c80a70b6a46f8b7ba3a60206a9fab5d8e"
 
@@ -39,7 +39,7 @@ LOGGED_TOLERANCE = 5e-7
 DEVELOPMENT = "Exploratory; development tasks only; protocol never frozen"
 
 # Track redistribution separately from numerical verification.
-REDISTRIBUTION = "pending licence review"
+REDISTRIBUTION = "CC BY 4.0 with attribution (CONTENT_LICENSE.md)"
 
 
 def sha256(path):

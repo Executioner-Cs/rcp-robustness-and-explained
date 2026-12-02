@@ -103,9 +103,16 @@ def calculate_contrasts(fit, candidates, rerankers, query_ids):
 
 def test_real_fiqa():
 
-    d = np.load(
-        "results/fiqa/joint_bootstrap_pilot.npz"
-    )
+    try:
+        d = np.load(
+            "results/fiqa/joint_bootstrap_pilot.npz"
+        )
+
+    except FileNotFoundError:
+        raise FileNotFoundError(
+            "results/ is missing: download and verify the results "
+            "archive as described in README.md, then rerun"
+        )
 
     query_ids = d["query_ids"].tolist()
     n = len(query_ids)
