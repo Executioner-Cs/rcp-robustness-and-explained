@@ -55,6 +55,31 @@ DATA_SHA256 = {
         "2e12ce65a56bdf9fcfcbfa5b909bcaa0717a1e343548c8200e19ffb7db67adba",
     f"{RAW_DIR}/provenance/judge_criteria/NanoTouche2020Retrieval.parquet":
         "2e3d1296a0e166f6a3bfb4f91e6550b59fbb4d38c639b38f641bdbd6ca1ea02c",
+    # Held-out tasks, downloaded after the validation report was committed.
+    f"{DATA_DIR}/provenance/runs/NanoClimateFeverRetrieval.parquet":
+        "eb22a5c70119d4be0ebc557886b24114fce74ad29f1a58fd4128bd17ab8899d9",
+    f"{RAW_DIR}/provenance/judge_criteria/NanoClimateFeverRetrieval.parquet":
+        "41fb0d1adc784f2c31581f0ed731eec9089c798949a443d07ec29faee753a927",
+    f"{DATA_DIR}/provenance/runs/NanoQuoraRetrieval.parquet":
+        "998e98b1f616f33776ad4204e5e21a7dc120ba8d57515f056873621062dc794b",
+    f"{RAW_DIR}/provenance/judge_criteria/NanoQuoraRetrieval.parquet":
+        "7f79afae39115d78bbd8ded27815629ab3a8ca3f6625b3f5fabf9d45e16ccb32",
+    f"{DATA_DIR}/provenance/runs/NanoNQRetrieval.parquet":
+        "e7ab9a542f04a0769a3f3ca80e52798a53af0109f76b3cd77412216f920ba2b6",
+    f"{RAW_DIR}/provenance/judge_criteria/NanoNQRetrieval.parquet":
+        "ca57cf6394ef1e0c8e3f28832997b473aff4b551469fb98ffcc71b1338bd7840",
+    f"{DATA_DIR}/provenance/runs/NanoSCIDOCSRetrieval.parquet":
+        "fbe88db46c6517a68160f643ca24808935c6d0bc8bf6a9b7407d191fb1a78216",
+    f"{RAW_DIR}/provenance/judge_criteria/NanoSCIDOCSRetrieval.parquet":
+        "e17083e4256d0aa946c35a1e568efd0a116bc29b62b8bdde157f131ced4c11a4",
+    f"{DATA_DIR}/provenance/runs/NanoSciFactRetrieval.parquet":
+        "a9db3af5abafae21556b6a6bc20810fd564e69a61e481e04202751f33641bf67",
+    f"{RAW_DIR}/provenance/judge_criteria/NanoSciFactRetrieval.parquet":
+        "20e1ee6e52fa6af9eef02a5d00ae5abce37e0e557af825943b53b9200569086a",
+    f"{DATA_DIR}/provenance/runs/NanoHotpotQARetrieval.parquet":
+        "8b7daec13965bc171f072b29bde94d4682df4a2ae49e79cca716ceb57d911d2d",
+    f"{RAW_DIR}/provenance/judge_criteria/NanoHotpotQARetrieval.parquet":
+        "b56cf6c0d7008f32666fa77a3bc907ab9e7417e0ac12c8311f51d49b52ccdd18",
     f"{RAW_DIR}/provenance/item_params.qwen35.json":
         "4dc636324d72b4cd85a0c6a48370cdf8bc614754fbc20b5856f17a7b453db086",
 }
