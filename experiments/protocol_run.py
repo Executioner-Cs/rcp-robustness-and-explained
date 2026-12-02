@@ -63,3 +63,34 @@ def kappa_interval(stage):
     settings = STAGES[stage]
     nested_interval(list(settings["kappa_tasks"]), settings["base_seed"] + 300,
                     NESTED_OUTER, NESTED_INNER, output(stage, "kappa_interval"))
+
+
+# Parallel execution (PROTOCOL.md deviation 5): merged parts equal a single run.
+import glob
+
+from experiments.protocol_kappa import run_part, merge_run, nested_part, merge_nested
+
+
+def kappa_part(stage, start, stop):
+    settings = STAGES[stage]
+    run_part(list(settings["kappa_tasks"]), settings["base_seed"] + 200, KAPPA_REPLICATES,
+             start, stop, output(stage, "kappa"))
+
+
+def kappa_merge(stage):
+    settings = STAGES[stage]
+    merge_run(list(settings["kappa_tasks"]), settings["base_seed"] + 200, KAPPA_REPLICATES,
+              sorted(glob.glob(output(stage, "kappa_part_*.npz"))), output(stage, "kappa"))
+
+
+def interval_part(stage, start, stop):
+    settings = STAGES[stage]
+    nested_part(list(settings["kappa_tasks"]), settings["base_seed"] + 300, NESTED_OUTER,
+                NESTED_INNER, start, stop, output(stage, "kappa_interval"))
+
+
+def interval_merge(stage):
+    settings = STAGES[stage]
+    merge_nested(list(settings["kappa_tasks"]), settings["base_seed"] + 300, NESTED_OUTER,
+                 sorted(glob.glob(output(stage, "kappa_interval_part_*.npz"))),
+                 output(stage, "kappa_interval"))

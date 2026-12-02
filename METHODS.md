@@ -1,0 +1,83 @@
+# Methods
+
+This document is the final account of what this project ran, how it ran, and what it did not run. The rules come from [PROTOCOL.md](PROTOCOL.md), which was frozen (tag `protocol-freeze`, GitHub release created 2026-12-02T14:02:24Z) before any validation or held-out rubric answers were downloaded. [references/research_design.md](references/research_design.md) is kept byte-identical as the dated record of the provisional design and of the thresholds it fixed in advance.
+
+## Inputs
+
+- **Method.** Schmidt, Crisostomi, Lassance and Reimers, *Rubric-Calibrated Preferences* (arXiv:2609.35739, v1). Cohere's code is used at commit `7ca1241` (`upstream-commit.txt`).
+- **Data.**
+  - The RCP NanoBEIR release at revision `cb6c981c80a70b6a46f8b7ba3a60206a9fab5d8e`.
+  - Reranker runs and tournament scores come from `provenance/runs`. Rubric answers come from `provenance/judge_criteria`. Item parameters come from `provenance/item_params.qwen35.json`.
+  - `load_task` checks the SHA-256 of every file it reads (`DATA_SHA256` in `src/pipeline.py`).
+- **BRIGHT gold ids** for TheoremQA Theorems come from `xlangai/BRIGHT` at `a75a0eb4` (hub) and `2f6b290f` (later).
+- **Software.** Python 3.13.2, NumPy 2.5.5, SciPy 1.18.1 and pandas 3.1.1 on CPU. Every pinned package is in `requirements-lock.txt`.
+
+## What was run
+
+| Part | Question | Code | Seeds | Size |
+|---|---|---|---|---|
+| Release checks | Do the released tables reproduce? | upstream `experiments/run_all.py` | none | 1,171 values |
+| TheoremQA | Does the documented deviation come from later gold ids? | `experiments/theoremqa_gold_ids.py` | none | 28 values |
+| Conditional refit | Is the released per-query calibration at its optimum? | `experiments/released_calibration_discrepancy.py` | none | 150 queries |
+| Development thinning | How do results move when judgments are removed? | `experiments/development_thinning.py` | 20261128 | 200 replicates × 2 designs × 2 tasks |
+| Development bootstrap | Fixed against refitted calibration variance | `experiments/pooled_joint_bootstrap.py` | 20261129 | 30 replicates |
+| Variance approximation | Does the proposed shortcut predict thinning variance? | `experiments/phase_validation.py` | 20261128 | 200 replicates, 500 Monte Carlo batches |
+| A3 coverage | Do 95% query-bootstrap intervals cover the truth? | `experiments/synthetic_coverage_formal.py` | 20261205 | 200 datasets × 100 replicates |
+| B4 RQ1 | Judge-noise share λ, SD_E, P_flip, budget scaling | `experiments/protocol_evidence.py` | PROTOCOL B3 | 200 per estimator and budget |
+| B5 RQ2 | Removal mechanisms at matched budget | `experiments/protocol_removal.py` | PROTOCOL B3 | 200 per design and mechanism |
+| B6 RQ3 | Variance ratio κ under joint refits | `experiments/protocol_kappa.py` | PROTOCOL B3 | 1,000 replicates; nested 50 × 50 |
+
+Decision endpoints (paired-t separation, Holm, |t| bands, tie changes, Kendall τ-b) are in `src/endpoints.py`. `scripts/protocol_report.py` applies the frozen verdict rules to the saved results.
+
+## Checks on the code
+
+- **Equivalence.** With the development settings, the protocol modules reproduce the archived development results exactly: 36 of 36 arrays (`scripts/verify_protocol_equivalence.py`).
+- **Synthetic coverage script.** With the pilot's seed and sizes it reproduces the archived 10 × 20 pilot exactly.
+- **Removal mechanisms.** Tests show matched window budgets, whole windows, determinism, and correct selection direction (`tests/test_missingness.py`).
+- **Full development rerun.** Every development experiment was rerun from the committed code (`scripts/compare_results.py`). The outcome is reported under Results.
+
+## Pre-specification
+
+The threshold used to judge the variance approximation was committed before the result it judges:
+
+- The ratio band [0.8, 1.25] (RD §11) first appears in private commit `cd0ccea` (2026-11-27 06:13 −0700).
+- The phase-validation result it judges was committed in `d514d50` (13:54 the same day).
+- Lines 1–368 of the design are unchanged since `cd0ccea`.
+
+The private history is not public, so these timestamps rest on the author's record. The protocol freeze for the validation and held-out runs, however, is publicly timestamped by GitHub.
+
+## Corrections to the provisional design
+
+`references/research_design.md` is preserved unchanged. Read it with these corrections:
+
+- **l.5:** the working title says "Biased Judgment Evidence". No bias in the judgments was found or claimed. The removal mechanisms are designed stress tests.
+- **l.21:** "the paper's CAL-B replicate … was not found". Upstream states that the CAL-B and CAL-C gains are not in the public datasets (`experiments/README.md`, line 78).
+- **l.12, 13, 180, 239, 574:** "approved by the user", "user decision" and "user's REPL" refer to the project author's decisions and local runs.
+- **§8, §13, §14:** some hypotheses, thresholds and stop rules are superseded by PROTOCOL.md section B, which fixed the final versions. Items not run are listed below.
+
+## Not run, with reasons
+
+See PROTOCOL.md B9:
+
+- V2′ design regeneration
+- regime T
+- new judging
+- TREC-DL and ViDoRe
+- the optional correction
+- candidate subsampling
+- human-agreement validity
+- BRIGHT transfer
+- κ at reduced budgets
+
+## Deviations
+
+PROTOCOL.md lists every deviation with its reason. In brief:
+
+1. The archived pilot outputs predate the tightened calibration, and differ by at most 10⁻⁷ points.
+2. The freeze was tagged before the full development rerun finished.
+3. NanoArguAna rubric answers outside the evaluation pool are dropped.
+4. The rubric schedule uses the judged pool size.
+
+## Results
+
+RESULTS_PENDING

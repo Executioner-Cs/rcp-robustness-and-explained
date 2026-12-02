@@ -171,3 +171,7 @@ Run with the development settings, each module reproduces the archived developme
    - Every task was judged with 150 documents per query. NanoArguAna's evaluation pool is 149 for some queries because the own argument leaves it, so the evidence and removal modules rejected valid window indices.
    - Both modules now take schedule sizes from `pipeline.judged_pool_sizes`. For the other 12 tasks these sizes equal the evaluation pool, so nothing else changes.
    - The failed ArguAna run wrote no output and was rerun with the same seed.
+5. **κ computations run in parallel parts (execution only).**
+   - The main bootstrap and the nested interval run in parts over replicate or outer-sample ranges, then merge (`protocol_kappa.run_part`, `merge_run`, `nested_part`, `merge_nested`).
+   - Every part generates the full draws from the frozen seed, so the merged result equals a single run. On the development settings the merged parts reproduced the pilot and a single nested run exactly (12 of 12 and 1 of 1 arrays identical).
+   - Reason: one serial run took about 30 s per replicate on shared cores. The serial validation run was stopped at replicate 96 and replaced by parts with the same seed.

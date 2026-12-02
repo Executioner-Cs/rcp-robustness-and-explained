@@ -348,3 +348,121 @@ def nested_interval(tasks, seed, outer, inner, output):
         )
 
     return sqrt_kappa
+
+
+# Execution in parts: the same draws are generated in full in every part and
+# only a slice of replicates is fitted, so merged parts equal a single run.
+
+def run_part(tasks, seed, replicates, start, stop, output):
+    observations, candidates, rerankers, gamma, beta, query_ids, _, sizes = load_pool(tasks)
+
+    reference_fit, reference_contrasts, _, _ = fit_reference(
+        observations, candidates, rerankers, gamma, beta, query_ids
+    )
+    reference = reference_contrasts.to_numpy()
+    groups = group_clusters(observations, candidates, rerankers)
+
+    rng = np.random.default_rng(seed)
+    _, query_draws = stratified_draws(rng, replicates, sizes)
+
+    fixed_draws, refit_draws, _, record = matched_bootstrap(
+        groups, query_ids, reference_fit, reference, query_draws[start:stop],
+        sizes, reference_contrasts.columns,
+        cold_checks=max(0, min(COLD_START_CHECKS, stop) - start), label=f"part {start}"
+    )
+
+    with open(f"{output}_part_{start:04d}_{stop:04d}.npz", "xb") as file:
+        np.savez_compressed(
+            file, start=start, stop=stop, fixed_draws=fixed_draws, refit_draws=refit_draws,
+            reference=reference, reference_parameters=reference_fit["parameters"],
+            parameters=np.array(record["parameters"]), gamma_draws=np.array(record["gamma"]),
+            beta_draws=np.array(record["beta"]), gradients=np.array(record["gradients"]),
+            losses=np.array(record["losses"]), boundary_flags=np.array(record["boundaries"]),
+            optimizer_paths=np.array(record["paths"]), runtimes=np.array(record["runtimes"])
+        )
+
+
+def merge_run(tasks, seed, replicates, part_files, output):
+    parts = sorted((dict(np.load(path)) for path in part_files), key=lambda part: int(part["start"]))
+
+    covered = np.concatenate([np.arange(int(p["start"]), int(p["stop"])) for p in parts])
+
+    if not np.array_equal(covered, np.arange(replicates)):
+        raise ValueError("Parts must cover every replicate exactly once")
+
+    for part in parts[1:]:
+        assert np.array_equal(part["reference"], parts[0]["reference"])
+        assert np.array_equal(part["reference_parameters"], parts[0]["reference_parameters"])
+
+    def stack(key):
+        return np.concatenate([part[key] for part in parts])
+
+    _, _, _, _, _, query_ids, original_query_ids, sizes = load_pool(tasks)
+    rng = np.random.default_rng(seed)
+    raw_draws, query_draws = stratified_draws(rng, replicates, sizes)
+
+    fixed_draws, refit_draws = stack("fixed_draws"), stack("refit_draws")
+    fixed_variance, refit_variance, kappa = variance_ratio(fixed_draws, refit_draws)
+
+    with open(f"{output}.npz", "xb") as file:
+        np.savez_compressed(
+            file, revision=REVISION, seed=seed, tasks=np.array(tasks, dtype=str),
+            task_sizes=sizes, raw_query_draws=raw_draws, query_draws=query_draws,
+            scopes=np.array([*tasks, "equal_weight"], dtype=str),
+            query_ids=query_ids, original_query_ids=original_query_ids,
+            reference=parts[0]["reference"], reference_means=scope_means(parts[0]["reference"], sizes),
+            reference_parameters=parts[0]["reference_parameters"],
+            fixed_draws=fixed_draws, refit_draws=refit_draws, fixed_variance=fixed_variance,
+            refit_variance=refit_variance, kappa=kappa, parameters=stack("parameters"),
+            gamma_draws=stack("gamma_draws"), beta_draws=stack("beta_draws"),
+            gradients=stack("gradients"), losses=stack("losses"),
+            boundary_flags=stack("boundary_flags"), optimizer_paths=stack("optimizer_paths"),
+            runtimes=stack("runtimes")
+        )
+
+
+def nested_part(tasks, seed, outer, inner, start, stop, output):
+    observations, candidates, rerankers, gamma, beta, query_ids, _, sizes = load_pool(tasks)
+    groups = group_clusters(observations, candidates, rerankers)
+    outer_ids = np.array([f"o{index:04d}" for index in range(len(query_ids))], dtype=str)
+
+    rng = np.random.default_rng(seed)
+    _, outer_draws = stratified_draws(rng, outer, sizes)
+    inner_draws = np.array([stratified_draws(rng, inner, sizes)[1] for _ in range(outer)])
+
+    sqrt_kappa, gradients = [], []
+
+    for index in range(start, stop):
+        sample = sample_clusters(groups, query_ids[outer_draws[index]], list(outer_ids))
+        sample_fit, sample_contrasts = fit_and_score(*sample, list(outer_ids))
+
+        fixed_draws, refit_draws, _, record = matched_bootstrap(
+            group_clusters(*sample), outer_ids, sample_fit, sample_contrasts.to_numpy(),
+            inner_draws[index], sizes, sample_contrasts.columns, label=f"outer {index + 1}/{outer}"
+        )
+
+        _, _, kappa = variance_ratio(fixed_draws, refit_draws)
+        sqrt_kappa.append(np.sqrt(kappa))
+        gradients.append(max(record["gradients"] + [sample_fit["gradient_norm"]]))
+
+    with open(f"{output}_part_{start:03d}_{stop:03d}.npz", "xb") as file:
+        np.savez_compressed(file, start=start, stop=stop,
+                            sqrt_kappa=np.array(sqrt_kappa), gradients=np.array(gradients))
+
+
+def merge_nested(tasks, seed, outer, part_files, output):
+    parts = sorted((dict(np.load(path)) for path in part_files), key=lambda part: int(part["start"]))
+    covered = np.concatenate([np.arange(int(p["start"]), int(p["stop"])) for p in parts])
+
+    if not np.array_equal(covered, np.arange(outer)):
+        raise ValueError("Nested parts must cover every outer sample exactly once")
+
+    sqrt_kappa = np.concatenate([part["sqrt_kappa"] for part in parts])
+
+    with open(f"{output}.npz", "xb") as file:
+        np.savez_compressed(
+            file, seed=seed, tasks=np.array(tasks, dtype=str), sqrt_kappa=sqrt_kappa,
+            lower=np.nanpercentile(sqrt_kappa, 2.5, axis=0),
+            upper=np.nanpercentile(sqrt_kappa, 97.5, axis=0),
+            gradients=np.concatenate([part["gradients"] for part in parts])
+        )
