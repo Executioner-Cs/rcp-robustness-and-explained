@@ -154,3 +154,8 @@ Run with the development settings, each module reproduces the archived developme
    - A rerun with current code differs by at most 1.0 × 10⁻⁷ RCP-nDCG points. Ranks, reversal counts and Kendall τ-b are identical.
    - This passes the regression rule in RD l.285.
    - The final results archive ships the rerun outputs, so every published file reproduces from the current code.
+2. **Freeze before the full development rerun finished.**
+   - RD's checklist placed the full deterministic rerun before the freeze.
+   - The freeze was tagged while the rerun was still running. At that point 5 of 12 development experiments had rerun identically, apart from deviation 1.
+   - `scripts/verify_protocol_equivalence.py` had already shown that the frozen modules reproduce the development results exactly (36 of 36 arrays).
+   - The rerun's final outcome is reported in METHODS.md.
