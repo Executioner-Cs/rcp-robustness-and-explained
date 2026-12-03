@@ -20,21 +20,21 @@
 
 \begin{center}
 \fbox{\parbox{0.92\linewidth}{\small
-\textbf{In plain words.} Search engines and chatbots are increasingly graded by AI judges, but an AI judge grades every question on a slightly different curve. Cohere's RCP method puts all those curves on one scale, and Cohere published its code and data. We tried to break it. We re-ran their checks, froze our test rules in public before running them, then shuffled the judge's evidence, deleted judgments (including deliberately biased deletions), and re-estimated the method's shared settings thousands of times.
-\textbf{Result:} the method held up. Error bars barely moved, and no clearly ahead system ever fell behind. Deleting judgments based on their scores did nudge results, by up to 0.4 points (up to 1.75 in a deliberately extreme test), and we found two small, fixable issues in the public release, which we reported to Cohere.
-We also say plainly where our own tests were weak. Every number links to the file it came from.}}
+\textbf{In plain words.} Search engines and chatbots are increasingly graded by AI judges, but an AI judge grades every question on a slightly different curve. Cohere's RCP method puts all those curves on one scale, and Cohere published its code and data. We tried to break it. We re-ran their checks, froze our test rules before running them, then shuffled the judge's evidence, deleted judgments (including deliberately biased deletions), and re-estimated the method's shared settings thousands of times.
+\textbf{Result:} the method held up. Error bars barely moved, and no clearly ahead system ever fell behind. Deleting judgments based on their scores did nudge results, by up to 0.4 points (up to 1.75 in a deliberately extreme test). We found one small, fixable issue in the public release and confirmed the cause of a gap Cohere had already documented, and we reported both to Cohere.
+We also say plainly where our own tests were weak. Every table value comes from the result files, and the code to rebuild them is public.}}
 \end{center}
 
 \begin{abstract}
 Rubric-Calibrated Preferences (RCP) turns LLM judgments into graded relevance gains for nDCG by linking within-query preference scores to binary rubric answers through a two-parameter item response model \citep{schmidt2026rcp}.
 We independently reproduce Cohere's release-2 code and data and stress-test the method with a pre-registered protocol on the 13 NanoBEIR tasks.
-Two release checks are new. First, refitting each query's scale and shift in float64 lowers the stated objective for all 150 queries we examined; scores move by up to 5.27 points for one query but by at most 0.139 points in a reranker's task mean, and no pairwise ordering reverses. This is consistent with the float32 stopping rule documented in the code. Second, the single documented deviation in Cohere's reproduction (BRIGHT TheoremQA Theorems) reproduces exactly, 28 of 28 values, with gold ids from a later BRIGHT revision.
-The robustness study tests three questions on held-out tasks.
+Two release checks are new. First, refitting each query's scale and shift in float64 lowers the stated objective for all 150 queries we examined; scores move by up to 5.27 points for one query but by at most 0.139 points in a reranker's task mean, and no pairwise ordering reverses. This is consistent with a note in the code that its float32 optimiser stops short of the optimum. Second, the single documented deviation in Cohere's reproduction (BRIGHT TheoremQA Theorems) is explained: with gold ids from a later BRIGHT revision, all 28 affected values match at their printed precision.
+The robustness study tests three questions; its confirmatory run pools all 13 tasks for RQ3 and analyses the 6 held-out tasks one by one.
 (i) Re-estimating the 10 shared item parameters inside each query-bootstrap replicate leaves the standard error unchanged: 1,174 of 1,183 task--pair comparisons are equivalent within $\sqrt{\kappa}\in[0.95,1.05]$, none differs from 1, and synthetic intervals cover 93.9\% (fixed) and 93.8\% (refit).
-(ii) Resampling the released Stage~B judging windows explains at most 1.5\% of per-query variance.
+(ii) Resampling the released Stage~B judging windows explains at most 1.5\% of per-query variance (point estimates; 95\% upper bounds at most 4.2\%).
 (iii) Removing judgments, including adversarial outcome-dependent removal, never reverses a Holm-separated reranker pair, although score-dependent removal shifts contrasts systematically by up to 0.40 points.
 We also report what did not hold up. The pre-registered budget-scaling verdict is sensitive to the realised budget and to Monte Carlo error, and several nulls were close to guaranteed at full judging budget. The rubric answers were downloaded before the protocol freeze, for an unrelated check; we disclose this and document what was and was not examined.
-Every number is traced to a source file and SHA-256 in a public ledger.
+Headline numbers are traced to source files and SHA-256 hashes in a public ledger, and every table value is regenerated from committed reports.
 \end{abstract}
 
 \section{Introduction}
@@ -45,7 +45,7 @@ This report answers that question for RCP-nDCG@10 on NanoBEIR. Our contributions
 \begin{enumerate}
 \item \textbf{Release checks} (\S\ref{sec:release}). An independent run of the upstream reproduction, an explanation of its one documented deviation, and a conditional refit showing that released per-query calibrations stop short of the optimum of the stated objective.
 \item \textbf{A pre-registered robustness study} (\S\ref{sec:protocol}--\ref{sec:results}). The protocol fixes rules, seeds and code before analysis. It quantifies three things: judging-window variability, bias under structured judgment removal, and the variance cost of holding item parameters fixed in the query bootstrap.
-\item \textbf{An audit of our own study} (\S\ref{sec:sensitivity}). An independent adversarial audit led to post-hoc sensitivity analyses and to corrections, which we report alongside the frozen verdicts rather than in place of them.
+\item \textbf{An audit of our own study} (\S\ref{sec:sensitivity}). A separate, AI-assisted adversarial audit led to post-hoc sensitivity analyses and to corrections, which we report alongside the frozen verdicts rather than in place of them.
 \end{enumerate}
 Section~\ref{sec:discussion} states plainly which results are informative and which follow almost mechanically from the design.
 
@@ -54,14 +54,14 @@ Section~\ref{sec:discussion} states plainly which results are informative and wh
 For each query, RCP judges a pool of candidate documents in two stages \citep{schmidt2026rcp}.
 \begin{itemize}
 \item \textbf{Stage A.} An LLM ranks small windows of documents. A Bradley--Terry tournament yields within-query scores $x_{d}$.
-\item \textbf{Stage B.} The judge answers $K=5$ yes/no rubric criteria of increasing strictness in windows of documents. This happens in two phases; the second phase is chosen adaptively.
+\item \textbf{Stage B.} The judge answers five yes/no rubric criteria of increasing strictness for windows of documents. This happens in two phases. The second phase groups documents with similar preliminary estimates, so its windows depend on the first.
 \end{itemize}
 A two-parameter logistic model links the stages:
 \begin{equation}
 P(\text{document } d \text{ of query } q \text{ passes criterion } c) = \sigma\!\big(\gamma_c(\tau_q x_d + \alpha_q - \beta_c)\big),
 \end{equation}
 with criterion discriminations $\gamma_c$ and difficulties $\beta_c$ shared by all queries, and a per-query scale $\tau_q>0$ and shift $\alpha_q$. Parameters are estimated by maximum a posteriori. A document's gain is the discrimination-weighted mean of its pass probabilities, and RCP-nDCG is nDCG@10 \citep{jarvelin2002cumulated} with these gains.
-The paper's uncertainty statements use a query bootstrap with gains held fixed.
+The paper reports query-clustered bootstrap intervals; the released code resamples per-query scores, so the gains are held fixed in each resample.
 
 \section{Data and setup}\label{sec:data}
 
@@ -76,7 +76,7 @@ All code is plain Python/NumPy/SciPy, runs on a CPU, and checks the SHA-256 of e
 
 \section{Release checks}\label{sec:release}
 
-\paragraph{Upstream reproduction.} Cohere's reproduction script checks 1,171 values. In our run, 1,146 match within its tolerances, and 25 fall within a documented bound. The 25 are BRIGHT \citep{su2025bright} qrel-nDCG@10 values for TheoremQA Theorems, which upstream attributes to gold labels from a later BRIGHT revision.
+\paragraph{Upstream reproduction.} Cohere's reproduction script checks 1,171 values. In our run, 1,146 match within its tolerances, and 25 fall within a documented bound. The 25 are 14 BRIGHT \citep{su2025bright} qrel-nDCG@10 cells for TheoremQA Theorems and 11 BRIGHT means that include them, which upstream attributes to gold labels from a later BRIGHT revision.
 
 \paragraph{TheoremQA deviation explained.} Swapping only the gold ids, inside upstream's own scoring path:
 \begin{itemize}
@@ -92,7 +92,7 @@ Every later revision we checked carries the same gold set on these queries. The 
 \item per-query RCP-nDCG@10 changed by 0.01--0.13 points on average per task, and by at most 5.27 points for a single query;
 \item the largest change in a reranker's task mean was 0.139 points, and no pairwise ordering reversed.
 \end{itemize}
-At the released parameters, the largest gradient component of a query's summed objective is 5.07. The difference is consistent with the float32 stopping rule documented in the upstream code, which counts a summed gradient up to 1.0 as converged. The two numbers measure different quantities, and we did not rerun Cohere's fit, so the cause is not confirmed. We reported both checks to the maintainers (\url{https://github.com/cohere-ai/rcp/issues/31}).
+At the released parameters, the largest gradient component of a query's summed objective is 5.07. The upstream code notes that its float32 optimiser stops at ``a few units'' of summed gradient, above the code's own convergence threshold of 1.0. Our value is of that order. It is computed in a different parametrisation, and we did not rerun Cohere's fit, so this is consistent with the stopping rule but does not confirm it. We reported both checks to the maintainers (\url{https://github.com/cohere-ai/rcp/issues/31}).
 
 \section{Pre-registered protocol}\label{sec:protocol}
 
@@ -105,7 +105,7 @@ At the released parameters, the largest gradient component of a query's summed o
 The held-out rubric answers played no part in any analysis decision. They were not, however, unseen.
 \begin{itemize}
 \item All 13 rubric-answer files were downloaded about seven hours before the freeze, for an unrelated check of human-study coverage.
-\item A review of every pre-freeze tool call in the project's session logs found two uses of validation or held-out files. One read column names. The other counted which human-graded document ids appear. No rubric values from those tasks were aggregated, fitted or scored before the freeze.
+\item We reviewed every pre-freeze tool call in the project's Claude Code session logs that mentions the rubric-answer files. It found two uses of validation or held-out files. One read column names. The other counted which human-graded document ids appear. We found no sign that rubric values from those tasks were aggregated, fitted or scored before the freeze. Work outside those logs cannot be checked, and the tag date is self-reported.
 \item The released item parameters were fitted on all 13 tasks, so they are in-sample for every task.
 \end{itemize}
 All ten deviations are logged with reasons. None changed a decision rule.
@@ -116,9 +116,9 @@ All ten deviations are logged with reasons. None changed a decision rule.
   \begin{itemize}
   \item $\lambda=\bar v/\sigma_D^2$ is the share of per-query contrast variance due to window resampling. It is \emph{negligible} if its 95\% upper bound is below 0.09 for at least 90\% of pairs.
   \item H1a predicts that evidence variance scales as $1/\text{budget}$. It is falsified for a task if more than 10\% of pairs have a budget-slope interval that excludes $-1$.
-  \item H1b requires that no pair with $|t|\ge3$ change sign in more than 1\% of replicates.
+  \item H1b requires that no pair with $|t|\ge3$ change sign in more than 1\% of replicates, and that at least 90\% of sign flips occur in pairs with $|t|<2$.
   \end{itemize}
-\item \textbf{RQ2 (structured removal).} Whole windows are removed at matched budgets in two designs (half of phase 1; all of phase 1 plus half of phase 2), with 200 replicates each:
+\item \textbf{RQ2 (structured removal).} Whole windows are removed at matched budgets in two designs (keep half of phase 1 and none of phase 2; keep all of phase 1 and half of phase 2), with 200 replicates each:
   \begin{itemize}
   \item M0: uniform removal;
   \item M1: score-dependent removal (window mean tournament score);
@@ -130,7 +130,7 @@ All ten deviations are logged with reasons. None changed a decision rule.
   \item A pair is \emph{negligible} if a nested bootstrap interval (50$\times$50) for $\sqrt\kappa$ lies inside $[0.95,1.05]$. This is a TOST-style equivalence rule \citep{schuirmann1987comparison}.
   \item It is \emph{different} if the interval excludes 1, and \emph{inconclusive} otherwise.
   \end{itemize}
-\item \textbf{A3 (synthetic coverage).} Two hundred synthetic datasets are drawn from a known population, with 100 bootstrap replicates each. A branch counts as calibrated if its mean coverage lies in $[0.925,0.975]$ \citep{bradley1978robustness}.
+\item \textbf{A3 (synthetic coverage).} Two hundred synthetic datasets are drawn from a known population built from FiQA, a development task, with 100 bootstrap replicates each. A branch counts as calibrated if its mean coverage lies in $[0.925,0.975]$ \citep{bradley1978robustness}.
 \end{itemize}
 Endpoints use paired $t$-tests with Holm correction within task \citep{holm1979simple}.
 
@@ -139,7 +139,7 @@ Endpoints use paired $t$-tests with Holm correction within task \citep{holm1979s
 \paragraph{RQ3: refitting item parameters does not change the bootstrap standard error.}
 Table~\ref{tab:kappa} gives the per-scope results.
 \begin{itemize}
-\item On held-out tasks, the median $\sqrt\kappa$ is 0.9998--1.0006 per task, and every pair lies in $[0.988,1.017]$.
+\item In the held-out-stage run (all 13 tasks pooled), the median $\sqrt\kappa$ is 0.9998--1.0006 per task, and every pair lies in $[0.988,1.017]$.
 \item 1,174 of 1,183 task--pair comparisons, and all 91 suite-mean pairs, are negligible. The other 9 are inconclusive, all on Touch\'e-2020, and none differs from 1.
 \item All joint refits converged (largest projected gradient below $10^{-8}$).
 \end{itemize}
@@ -164,7 +164,7 @@ Whether the M1 shifts reflect misspecification or finite-sample MAP and prior ef
 
 \section{Audit and sensitivity analyses}\label{sec:sensitivity}
 
-An independent adversarial audit, which is not part of the repository, recomputed 195 reported values from raw arrays with 0 mismatches. It found that the ledger and reports regenerate byte-identically. Its main concerns were with interpretation, and we address them with post-hoc analyses labelled as such (\texttt{reports/SENSITIVITY.md}).
+A separate, AI-assisted adversarial audit, which is not part of the repository, recomputed 195 reported values from raw arrays with 0 mismatches. It found that the ledger and reports regenerate byte-identically. Its main concerns were with interpretation, and we address them with post-hoc analyses labelled as such (\texttt{reports/SENSITIVITY.md}).
 
 \paragraph{H1a is not robust.} The frozen rule falsified H1a on 1 of 4 validation and 5 of 6 held-out tasks, with median slopes from $-0.91$ to $-1.05$. Two details matter.
 \begin{itemize}
@@ -175,8 +175,8 @@ Correcting both gives 1 of 4 and 3 of 6 (Table~\ref{tab:evidence}, column ``Both
 
 \paragraph{Several nulls were close to guaranteed.}
 \begin{itemize}
-\item \textbf{RQ3.} With about 5,000 rubric answers per query and only 10 shared item parameters, fixed and refitted draws correlate at a median of at least 0.999 in every scope. Refitting moves each draw by about 1\% of the query-sampling spread. The null is therefore specific to full judging budgets and says nothing about sparse ones.
-\item \textbf{RQ2.} Holm-separated pairs led by at least 3.29 points. No replicate moved any pair by more than 1.96 points, so the reversal endpoint had little room to fail. Strict reversals among all pairs, mostly near-ties, reached 6.9 per replicate. The paper's own budget replays already report no separated reversal under refitting.
+\item \textbf{RQ3.} With about 5,000 rubric answers per query and only 10 shared item parameters, fixed and refitted draws correlate at a median of at least 0.999 in every scope. Refitting moves each draw by about 1--4\% of the query-sampling spread (median per scope). The null is therefore specific to full judging budgets and says nothing about sparse ones.
+\item \textbf{RQ2.} Holm-separated pairs led by at least 3.29 points. No replicate moved any pair by more than 1.96 points, so the reversal endpoint had little room to fail. Strict reversals among all pairs, mostly near-ties, averaged up to 6.9 per replicate. The paper's own budget replays already report no separated reversal under refitting.
 \end{itemize}
 
 \paragraph{Item parameters depend on the task suite.} The 13-task pooled fit matches the released item parameters to within 0.002. Moving from 7 to 13 pooled tasks shifts $\beta$ by up to 3.3 bootstrap SDs, and shifts Touch\'e-2020 contrasts by up to 0.50 points. A query bootstrap that holds the task set fixed does not capture this source of variation.
@@ -198,7 +198,7 @@ These results support RCP's fixed-gain query bootstrap \emph{in this setting}.
 \begin{itemize}
 \item One judge, NanoBEIR only (50 queries per task), and fixed Stage A tournament scores. $\lambda$ measures window-resampling variability, not judge error or bias.
 \item No new judging, and no human-agreement validity.
-\item The fixed branch of RQ3 is our pooled fit, which equals the released parameters to within 0.002.
+\item The fixed branch of RQ3 is our pooled fit. The 13-task fit equals the released parameters to within 0.002; the 7-task validation fit differs.
 \end{itemize}
 
 \paragraph{Related work.}
@@ -216,10 +216,10 @@ The repository contains everything needed to check this report:
 \item a claims ledger that maps every reported number to a source file and its SHA-256;
 \item a results archive with checksums.
 \end{itemize}
-The tables in this paper are generated from the committed reports by \texttt{paper/make\_tables.py}. The analyses reproduce bit for bit with single-threaded BLAS. An interactive guide explains the method to a general audience: \url{https://executioner-cs.github.io/rcp-robustness-and-explained/}.
+The tables in this paper are generated from the committed reports by \texttt{paper/make\_tables.py}. With single-threaded BLAS, the protocol modules reproduce the development results bit for bit, and the full development rerun differs only in timing fields and by at most $10^{-7}$ points in four archived pilot files. An interactive guide explains the method to a general audience: \url{https://executioner-cs.github.io/rcp-robustness-and-explained/}.
 
 \section*{Disclosures}
-This is an independent project, not affiliated with or endorsed by Cohere. The code and text were developed with AI assistance; all numbers were produced by the committed code and checked by an independent audit. Source datasets keep their own terms (for example, MS MARCO is for non-commercial research only).
+This is an independent project, not affiliated with or endorsed by Cohere. The code and text were developed with AI assistance; all numbers were produced by the committed code and checked by a separate, AI-assisted audit. Source datasets keep their own terms (for example, MS MARCO is for non-commercial research only).
 
 \bibliographystyle{plainnat}
 \bibliography{refs}
@@ -250,7 +250,7 @@ Stage & Task & SD$_E$ & max $\lambda$ & median slope & H1a frozen & H1a both & H
 \end{longtable}
 
 \begin{longtable}{lllcccccc}
-\caption{RQ2 at strength $s=2$. Shifts are median absolute differences from uniform removal (points). Margin: smallest full-evidence lead of a Holm-separated pair. Max shift: largest replicate shift of any pair under any mechanism. Reversals: most strict reversals per replicate among all pairs. No Holm-separated pair reversed anywhere.}\label{tab:removal}\\
+\caption{RQ2 at strength $s=2$. Shifts are median absolute differences from uniform removal (points). Margin: smallest full-evidence lead of a Holm-separated pair. Max shift: largest replicate shift of any pair under any mechanism. Reversals: largest mean number of strict reversals per replicate among all pairs. No Holm-separated pair reversed anywhere.}\label{tab:removal}\\
 \toprule
 Stage & Task & Design & M1 & M2 & Holm-sep. & margin & max shift & reversals \\
 \midrule

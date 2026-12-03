@@ -86,7 +86,7 @@ PROTOCOL.md lists every deviation with its reason. In brief:
 
 ## Results
 
-Every number below is a ledger entry in [CLAIMS.md](CLAIMS.md), traced to its source file and SHA-256.
+Headline numbers below are ledger entries in [CLAIMS.md](CLAIMS.md), each traced to its source file and SHA-256. The remaining numbers come from the same result files, through `reports/*_report.json` and `reports/audit_sensitivity.json`.
 
 - **Full development rerun.**
   - 22 result files were compared and 17 are identical.
