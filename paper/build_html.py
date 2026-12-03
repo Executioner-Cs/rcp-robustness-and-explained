@@ -99,11 +99,12 @@ def main(author_name=None):
     if author_name:
         tex = tex.replace("AUTHOR NAME", author_name)
     bib = load_bib("paper/refs.bib")
-    title = re.search(r"\\title\{(.*?)\}\n\\author", tex, re.S).group(1).replace("\\\\", "<br>").replace("RCP-nDCG", "RCP\u2011nDCG")
+    title = re.search(r"\\title\{(.*?)\}\n\\author", tex, re.S).group(1).replace("\\\\", "<br>").replace("\\large ", "<span class=\"sub\">").replace("Method", "Method</span>")
     author = re.search(r"\\author\{(.*?)\}\n\\date", tex, re.S).group(1)
     author = re.sub(r"\\small\\url\{([^}]+)\}", r'<a href="\1">\1</a>', author).replace("\\\\", "<br>")
     date = re.search(r"\\date\{(.*?)\}", tex).group(1)
     abstract = re.search(r"\\begin\{abstract\}(.*?)\\end\{abstract\}", tex, re.S).group(1)
+    plain = re.search(r"\\small\n(\\textbf\{In plain words\.\}.*?)\}\}\n\\end\{center\}", tex, re.S).group(1)
     body = tex.split("\\end{abstract}")[1].split("\\bibliographystyle")[0]
 
     # Table numbers follow first reference in the text.
@@ -172,9 +173,12 @@ def main(author_name=None):
 <style>
 @page {{ size: A4; margin: 22mm 20mm; }}
 body {{ font-family: 'Times New Roman', 'Liberation Serif', serif; font-size: 11pt; line-height: 1.38; color: #111; max-width: 170mm; margin: auto; }}
-h1 {{ font-size: 17pt; text-align: center; margin: 0 0 8pt; line-height: 1.25; }}
+h1 .sub {{ display: block; font-size: 13pt; font-weight: normal; margin-top: 4pt; }}
+h1 {{ font-size: 18pt; text-align: center; margin: 0 0 8pt; line-height: 1.25; }}
 .author {{ text-align: center; font-size: 10.5pt; margin-bottom: 4pt; }}
 .date {{ text-align: center; font-size: 10pt; margin-bottom: 14pt; }}
+
+.plain {{ border: 1pt solid #0b3d91; background: #f3f6fb; padding: 8pt 10pt; margin: 0 4mm 14pt; font-size: 10.5pt; text-align: justify; }}
 .abstract {{ margin: 0 8mm 14pt; font-size: 10pt; text-align: justify; }}
 .abstract b {{ display: block; text-align: center; margin-bottom: 4pt; }}
 h2 {{ font-size: 12.5pt; margin: 16pt 0 6pt; }}
@@ -194,6 +198,7 @@ ol.refs li {{ font-size: 9.5pt; text-align: left; }}
 .appendix {{ page-break-before: always; }}
 </style></head><body>
 <h1>{title}</h1><div class="author">{author}</div><div class="date">{date}</div>
+<div class="plain">{inline(plain.strip(), [])}</div>
 <div class="abstract"><b>Abstract</b>{inline(abstract.strip(), cites)}</div>
 {''.join(out)}
 <h2>References</h2><ol class="refs">{references}</ol>

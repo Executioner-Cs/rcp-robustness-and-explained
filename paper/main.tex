@@ -9,14 +9,21 @@
 \usepackage[hidelinks]{hyperref}
 \usepackage[numbers,sort&compress]{natbib}
 
-\title{Stress-Testing Rubric-Calibrated Preferences:\\
-A Pre-registered Reproduction and Robustness Audit of RCP-nDCG}
-\author{AUTHOR NAME\\ Independent researcher\\
+\title{Can We Trust AI-Graded Search Rankings?\\
+\large An Independent Stress Test of Cohere's RCP Method}
+\author{Mayank Khandelwal\\ Independent researcher\\
 \small\url{https://github.com/Executioner-Cs/rcp-robustness-and-explained}}
 \date{December 2026}
 
 \begin{document}
 \maketitle
+
+\begin{center}
+\fbox{\parbox{0.92\linewidth}{\small
+\textbf{In plain words.} Search engines and chatbots are increasingly graded by AI judges, but an AI judge grades every question on a slightly different curve. Cohere's RCP method puts all those curves on one scale, and Cohere published its code and data. We tried to break it. We re-ran their checks, froze our test rules in public before running them, then shuffled the judge's evidence, deleted judgments (including deliberately biased deletions), and re-estimated the method's shared settings thousands of times.
+\textbf{Result:} the method held up. Error bars barely moved, and no clearly ahead system ever fell behind. Deleting judgments based on their scores did nudge results, by up to 0.4 points (up to 1.75 in a deliberately extreme test), and we found two small, fixable issues in the public release, which we reported to Cohere.
+We also say plainly where our own tests were weak. Every number links to the file it came from.}}
+\end{center}
 
 \begin{abstract}
 Rubric-Calibrated Preferences (RCP) turns LLM judgments into graded relevance gains for nDCG by linking within-query preference scores to binary rubric answers through a two-parameter item response model \citep{schmidt2026rcp}.

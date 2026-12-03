@@ -22,7 +22,6 @@ For arXiv, compile `main.tex` with LaTeX instead:
 
 ## Before submitting
 
-- Replace `AUTHOR NAME` in `main.tex` with your name.
 - **arXiv:**
   - Upload the same files, together with the `.bbl` that the build produces.
   - Suggested primary category: cs.IR.
