@@ -27,4 +27,3 @@ For arXiv, compile `main.tex` with LaTeX instead:
   - Suggested primary category: cs.IR.
   - Licence: CC BY 4.0, which matches the repository content licence.
 
-`POST.md` holds plain-language versions for LinkedIn and X.
