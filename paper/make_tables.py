@@ -3,7 +3,7 @@ import json
 
 # Writes the LaTeX tables of paper/main.tex from the committed reports, so
 # no number in a table is typed by hand. Run from the repository root:
-#   python -m paper.make_tables
+#   python paper/make_tables.py
 
 STAGES = (("validation", "Validation"), ("held_out", "Held-out"))
 

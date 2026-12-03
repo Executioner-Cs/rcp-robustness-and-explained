@@ -4,8 +4,7 @@ import re
 
 # Converts paper/main.tex (the LaTeX subset it uses) into paper/build/paper.html
 # for printing to PDF, so the PDF has exactly the text and tables of the LaTeX.
-# Run from the repository root:  python -m paper.build_html
-# With a name: python -c "from paper.build_html import main; main('Your Name')"
+# Run from the repository root:  python paper/build_html.py
 # Then print with a browser, e.g. msedge --headless --print-to-pdf=paper.pdf paper.html
 
 SYMBOLS = [

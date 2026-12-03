@@ -3,15 +3,16 @@
 `main.tex` is the technical report, in arXiv-ready LaTeX. Its tables come from the committed reports and are regenerated with:
 
 ```bash
-python -m paper.make_tables
+python paper/make_tables.py
 ```
 
 ## Build a PDF
 
-`rcp-robustness-report.pdf` is a ready-made PDF of the same text and tables. It is built from `main.tex` by `paper/build_html.py` and printed with Edge, because no TeX installation was available. Rebuild it with your name:
+`rcp-robustness-report.pdf` is a ready-made PDF of the same text and tables. It is built from `main.tex` by `paper/build_html.py` and printed with Edge, because no TeX installation was available. Rebuild it with:
 
 ```bash
-python -c "from paper.build_html import main; main('Your Name')"
+mkdir -p paper/build
+python paper/build_html.py
 msedge --headless --no-pdf-header-footer --print-to-pdf=paper/rcp-robustness-report.pdf paper/build/paper.html
 ```
 
