@@ -25,3 +25,4 @@ results/
 # Downloaded results release
 rcp-robustness-results-*.zip
 rcp-robustness-results-*.zip.sha256
+paper/build/
