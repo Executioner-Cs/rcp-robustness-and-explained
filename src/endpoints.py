@@ -39,7 +39,8 @@ def holm(p_values, alpha=0.05):
     reject = np.zeros(m, dtype=bool)
 
     for rank, index in enumerate(order):
-        if p_values[index] > alpha / (m - rank):
+        # "not <=" also stops at NaN, which argsort places last.
+        if not p_values[index] <= alpha / (m - rank):
             break
         reject[index] = True
 

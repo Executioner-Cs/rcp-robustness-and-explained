@@ -1,6 +1,6 @@
 import numpy as np
 
-from src.pipeline import DEVELOPMENT_TASKS
+from src.pipeline import check, DEVELOPMENT_TASKS
 
 from experiments.protocol_kappa import run as kappa_run
 from experiments.protocol_evidence import evidence_run
@@ -34,7 +34,7 @@ if __name__ == "__main__":
 
     # The pilot stored task-shaped draws with suite offsets; the module
     # stores the same draws flattened per replicate.
-    assert np.array_equal(kappa["query_draws"], pilot["query_draws"].reshape(30, -1))
+    check(np.array_equal(kappa["query_draws"], pilot["query_draws"].reshape(30, -1)), "query draws differ from the pilot")
 
     failures += compare("kappa", kappa, pilot, [
         "query_ids", "original_query_ids", "model_pairs", "reference", "reference_means",

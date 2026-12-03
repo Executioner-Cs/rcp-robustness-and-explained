@@ -70,4 +70,11 @@ def compare(archived, rerun):
         print(name, "identical" if not differences else f"DIFFERENT {differences}")
 
     print(f"{len(files)} files compared, {problems} with differences")
+
+    if not files:
+        raise ValueError(f"No result files found under {rerun}")
+
+    if problems:
+        raise ValueError(f"{problems} files differ; judge each against the deviations before accepting")
+
     return problems

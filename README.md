@@ -18,25 +18,41 @@ python3 -m http.server -d docs 8000
 
 ## Findings
 
-Every analysis below follows [PROTOCOL.md](PROTOCOL.md). It was frozen and publicly timestamped before any validation or held-out rubric answers were downloaded. The 6 held-out NanoBEIR tasks played no part in any analysis decision, so their results are the confirmatory ones. Development and validation tasks also enter the pooled κ fit, by design. Scope throughout: NanoBEIR, the released Qwen3.5 judge, and the full judging budget. [METHODS.md](METHODS.md) lists everything that was run, everything that was not, every deviation, and the limitations.
+Every analysis below follows [PROTOCOL.md](PROTOCOL.md). Its rules, seeds and code were frozen and publicly timestamped (tag `protocol-freeze`) before any validation or held-out analysis. The rubric answers themselves had been downloaded about 7 hours earlier for an unrelated coverage check. An audit of the session logs found they were read only for column names and id coverage (deviation 6).
 
-- **Re-estimating the shared rubric item parameters did not measurably change query-bootstrap variance.**
+The held-out rubric answers played no part in any analysis decision. Their reranker runs and tournament scores were public and were used earlier, and the released item parameters were fit on all 13 tasks, so "held-out" does not mean unseen. Development and validation tasks also enter the pooled κ fit, by design.
+
+Scope throughout:
+- NanoBEIR (50 queries per task)
+- the released Qwen3.5 judge
+- the full judging budget
+- fixed Stage A tournament scores
+
+[METHODS.md](METHODS.md) lists everything that was run, everything that was not, every deviation, and the limitations. [reports/SENSITIVITY.md](reports/SENSITIVITY.md) adds post-hoc checks from an independent audit.
+
+- **Re-estimating the 10 shared rubric item parameters did not measurably change query-bootstrap variance at full budget.**
   - The ratio of refitted to fixed-gain standard error (√κ) has a median of 0.9998–1.0006 per task, and every pair lies between 0.988 and 1.017 in the held-out-stage run.
   - The frozen rule rates 1,174 of 1,183 held-out-stage task–pair comparisons, and all 91 pairs of the suite mean, as negligible (interval inside [0.95, 1.05]). The other 9 are inconclusive, all on NanoTouche2020 (49 queries), and none differs from 1.
-  - The fixed branch uses this project's pooled joint fit rather than the released item parameters.
-  - In a synthetic test with known truth, nominal 95% intervals covered 93.9% with fixed gains and 93.8% with refitting (Monte Carlo 95% interval about ±1 point). Both are inside the band fixed before the run (PROTOCOL A3, outcome 1). This is consistent with the paper's fixed-gain query bootstrap.
-- **Sampling variability of the released Stage B evidence is small.**
-  - In window-resampling replicates (V1; no new judging), evidence accounts for at most 1.5% of per-query variance on held-out tasks (λ; threshold 9%).
+  - **Why this was expected.** With about 5,000 rubric answers per query, refitting moves each bootstrap draw by only about 1% of the query-sampling spread; the median correlation between fixed and refitted draws is at least 0.999 in every scope. The result does not extend to sparse judging budgets.
+  - **Which tasks are pooled matters.** The pooled item parameters shift between the 7-task and 13-task fits, so per-task contrasts move slightly (up to 0.50 points on NanoTouche2020).
+  - The 13-task pooled fit matches the released item parameters to within 0.002.
+  - In a synthetic test with known truth, nominal 95% intervals covered 93.9% with fixed gains and 93.8% with refitting (Monte Carlo 95% interval about ±1 point). Both are inside the band fixed before the run (PROTOCOL A3, outcome 1). This is consistent with the paper's fixed-gain query bootstrap. Both branches cover slightly below nominal.
+- **Resampling the released Stage B judging windows changes little.**
+  - In window-resampling replicates (V1; no new judging, Stage A held fixed), this source accounts for at most 1.5% of per-query variance on held-out tasks (λ; threshold 9%). λ does not measure judge error, judge bias or Stage A noise.
   - The evidence SD of a reranker contrast has a median of 0.05–0.12 points per task; the largest pair is 0.21.
-  - In 200 replicates per task, no pair with full-evidence |t| ≥ 3 changed sign on any of the 10 tasks. Holm-adjusted separation status did change for up to 8 near-threshold pairs per task.
-- **Removing judgments never reversed a statistically separated pair.**
+  - In 200 replicates per task, no pair with full-evidence |t| ≥ 3 changed sign on any of the 10 tasks. Given how small λ is, this follows almost automatically. Holm-adjusted separation status did change for up to 8 near-threshold pairs per task.
+- **Removing judgments did not reverse any statistically separated pair, but the test had little room to fail.**
   - This covers 10 validation and held-out tasks, 2 removal designs and 5 mechanisms, with 200 replicates each. No Holm-separated pair reversed.
-  - Score-dependent removal (M1) shifted contrasts systematically: by a median of 0.03–0.14 points per task, and up to 0.40 points for one pair. H2a (ignorability) is therefore not supported. The design notes that this can reflect model misspecification or finite-sample MAP and prior effects; the study does not separate them.
+  - Holm-separated pairs led by at least 3.29 points, while no removal moved any pair by more than 1.96 points in any replicate.
+  - Pairs that are not separated, mostly near-ties, did swap order: up to 6.9 strict reversals per replicate on one task (reports/SENSITIVITY.md).
+  - Score-dependent removal (M1) shifted contrasts systematically: by a median of 0.02–0.14 points per task, and up to 0.40 points for one pair. H2a (ignorability) is therefore not supported. The design notes that this can reflect model misspecification or finite-sample MAP and prior effects; the study does not separate them.
   - The adversarial outcome-dependent stress test (M2) shifted contrasts by a median of up to 0.55 points per task, and up to 1.75 points for one pair.
-- **Variance does not always scale exactly as 1/budget.**
-  - Median slopes ranged from −0.91 to −1.05.
-  - On 5 of 6 held-out tasks, more than 10% of pairs departed from −1 (H1a falsified), in both directions.
-  - The interval for this test reflects query uncertainty only, not Monte Carlo error.
+- **The budget-scaling test (H1a) is not robust.**
+  - Median slopes ranged from −0.91 to −1.05. Under the frozen rule, H1a was falsified on 1 of 4 validation and 5 of 6 held-out tasks.
+  - Two things the frozen rule did not account for change these counts:
+    - the realized budgets are 0.24/0.50/0.76 rather than 0.25/0.50/0.75 (deviation 7);
+    - the interval leaves out Monte Carlo error.
+  - Correcting both gives 1 of 4 and 3 of 6. The surviving departures are almost all flatter than −1, which prior shrinkage at low budget would produce.
 - **Two loose ends in the release are closed.**
   - The released per-query calibrations differ slightly from a float64 re-optimization of the same objective, consistent with Cohere's documented float32 stopping rule (below).
   - The one documented deviation in Cohere's reproduction, BRIGHT TheoremQA Theorems, reproduces exactly with later BRIGHT gold ids (28 of 28 values).
@@ -102,7 +118,7 @@ The last command prints nothing when the archive reproduces the ledger exactly. 
 
 ## Rerun the frozen protocol
 
-The validation and held-out analyses are defined in [PROTOCOL.md](PROTOCOL.md) and run by `experiments/protocol_run.py`. Each task needs a few CPU-hours, and κ is split into parts that can run in parallel. The parts merge into the same result as a single run (PROTOCOL deviation 5). For one stage:
+The validation and held-out analyses are defined in [PROTOCOL.md](PROTOCOL.md) and run by `experiments/protocol_run.py`. They need the rubric answers of all 13 tasks: rerun the `hf download` command above with `--include "provenance/judge_criteria/*.parquet"`. `load_task` checks every file against `DATA_SHA256`. Keep `OPENBLAS_NUM_THREADS=1`. With more threads the joint refits agree only to about 1e-15, not bit for bit. Each task needs a few CPU-hours, and κ is split into parts that can run in parallel. The parts merge into the same result as a single run (PROTOCOL deviation 5). For one stage:
 
 ```bash
 mkdir -p results/protocol/validation
@@ -116,6 +132,12 @@ python -c "from scripts.protocol_report import report; report('validation')"
 
 Run `task_analyses` for each task of the stage, `kappa_part` over 0–1000 in steps of 125, and `interval_part` over 0–50 in steps of 5. `scripts/verify_protocol_equivalence.py` shows that these modules reproduce the development results exactly.
 
+The post-hoc audit checks in [reports/SENSITIVITY.md](reports/SENSITIVITY.md) are rebuilt from the saved results of both stages (a few minutes):
+
+```bash
+python -c "from scripts.audit_sensitivity import main; main()"
+```
+
 ## Regression tests
 
 Run these after the setup in "Reproduce the conditional refit".
@@ -126,6 +148,7 @@ python -m tests.test_joint_calibration
 python -m tests.test_scoring
 python -m tests.test_uncertainty
 python -m tests.test_endpoints
+python -m tests.test_protocol
 python -m tests.test_missingness
 node --test docs/js/*.test.mjs
 ```

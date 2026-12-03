@@ -410,8 +410,11 @@ if __name__ == "__main__":
         ignore_index=True
     ).to_csv(
         "results/fiqa/phase_summary.csv",
-        index=False
+        index=False,
+        mode="x"
     )
+
+    open("results/fiqa/phase_validation.npz", "x").close()  # refuse to overwrite an archived result
 
     np.savez_compressed(
         "results/fiqa/phase_validation.npz",

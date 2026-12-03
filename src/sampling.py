@@ -167,11 +167,11 @@ def sample_phase_calls_weighted(
     covariate,
     strength
 ):
-    # Same budgets as sample_phase_calls, but windows are kept with
-    # probability proportional to exp(strength * z), where z is the
-    # window covariate standardised within query and phase. Drawn as
-    # Gumbel top-k, i.e. sampling without replacement in proportion
-    # to the weights. Strength 0 is uniform removal (M0).
+    # Same budgets as sample_phase_calls, but windows are drawn by
+    # successive sampling without replacement with weights exp(strength * z),
+    # where z is the window covariate standardised within query and phase
+    # (Gumbel top-k). Inclusion probabilities are therefore increasing in z
+    # but not exactly proportional to the weights. Strength 0 is uniform removal (M0).
     if not 0 < phase_one_fraction <= 1:
         raise ValueError("Phase 1 fraction must be greater than 0 and at most 1")
 
@@ -183,6 +183,9 @@ def sample_phase_calls_weighted(
 
     if set(observations["query-id"]) != set(pool_sizes.keys()):
         raise ValueError("Observation queries do not match the evaluation pools")
+
+    if observations.empty:
+        return observations.copy()
 
     rng = np.random.default_rng(seed)
     schedule = RubricSchedule()
@@ -202,6 +205,9 @@ def sample_phase_calls_weighted(
 
         if len(phase_one_calls) == 0:
             raise ValueError(f"No Phase 1 observations for query {query_id}")
+
+        if phase_two_fraction > 0 and phase_two_count > 0 and len(phase_two_calls) == 0:
+            raise ValueError(f"No Phase 2 observations for query {query_id}")
 
         selected_calls = []
 

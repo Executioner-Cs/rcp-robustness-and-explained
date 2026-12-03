@@ -178,16 +178,19 @@ print("Maximum absolute score drift (pp):", max_absolute_drift)
 
 full_results.to_csv(
     "results/pilot/full_query_scores.csv",
-    index=False
+    index=False,
+    mode="x"
 )
 
 reduced_results.to_csv(
     "results/pilot/reduced_query_scores.csv",
-    index=False
+    index=False,
+    mode="x"
 )
 
 comparison.to_csv(
-    "results/pilot/leaderboard_comparison.csv"
+    "results/pilot/leaderboard_comparison.csv",
+    mode="x"
 )
 
 
@@ -218,7 +221,7 @@ summary = {
     "fixed_item_parameters": True
 }
 
-with open("results/pilot/summary.json", "w") as file:
+with open("results/pilot/summary.json", "x") as file:
     json.dump(summary, file, indent=4, allow_nan=False)
 
 print("\nPilot experiment completed.")

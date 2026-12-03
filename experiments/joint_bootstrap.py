@@ -628,8 +628,11 @@ if __name__ == "__main__":
 
     summary.to_csv(
         "results/fiqa/joint_bootstrap_pilot_summary.csv",
-        index=False
+        index=False,
+        mode="x"
     )
+
+    open("results/fiqa/joint_bootstrap_pilot.npz", "x").close()  # refuse to overwrite an archived result
 
     np.savez_compressed(
         "results/fiqa/joint_bootstrap_pilot.npz",

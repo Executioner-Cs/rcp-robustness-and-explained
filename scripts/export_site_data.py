@@ -119,27 +119,6 @@ def baseline_claims():
     return claims
 
 
-# ---------- Retrospective removal ----------
-
-def thinning_arrays(task):
-    # Returns, per design: same-design reference (queries x pairs),
-    # replicate query-mean contrasts (replicates x pairs) and the source path.
-    if task == "NanoFiQA2018Retrieval":
-        data = np.load(FIQA_THINNING)
-        return {
-            "p1": (data["phase_one_reference"], data["p1_thin"].mean(axis=1), FIQA_THINNING),
-            "p2": (data["full_reference"], data["p2_thin"].mean(axis=1), FIQA_THINNING)
-        }, data["model_pairs"]
-
-    path = FEVER_THINNING if task == "NanoFEVERRetrieval" else NFCORPUS_THINNING
-    data = np.load(path)
-    assert data["designs"].tolist() == ["p1_thin", "p2_thin"]
-    return {
-        design: (data["references"][k], data["draws"][k].mean(axis=1), path)
-        for k, design in enumerate(DESIGNS)
-    }, data["model_pairs"]
-
-
 def thinning_scope(design):
     if design == "p1":
         return ("Retrospective removal: half of the Phase 1 windows kept, Phase 2 excluded "
@@ -560,11 +539,8 @@ def protocol_claims():
 
     for stage in PROTOCOL_STAGES:
         source = f"reports/{stage}_report.json"
-        try:
-            with open(source) as file:
-                report = json.load(file)
-        except FileNotFoundError:
-            continue
+        with open(source) as file:
+            report = json.load(file)
 
         scope = f"{stage} run under the frozen PROTOCOL.md section B"
 
@@ -616,6 +592,74 @@ def protocol_claims():
     return claims
 
 
+def sensitivity_claims():
+    # Post-hoc audit checks (reports/SENSITIVITY.md); not frozen verdicts.
+    source = "reports/audit_sensitivity.json"
+    with open(source) as file:
+        report = json.load(file)
+
+    scope = "post-hoc sensitivity analysis after the 2026-12-03 audit; not pre-registered"
+    claims = []
+
+    for stage in PROTOCOL_STAGES:
+        for task, entry in report[stage]["tasks"].items():
+            e = entry["evidence"]
+            for key in ["h1a_realized_budgets", "h1a_with_mc_error", "h1a_realized_budgets_with_mc_error"]:
+                claims.append(claim(
+                    f"{stage}.{task}.{key}.share", f"Share of pairs whose budget-slope interval excludes -1 ({key.replace('_', ' ')}), {task}",
+                    e[key]["share_excluding_minus_1"], source, "Over pairs with finite intervals.", "verified-artifact",
+                    scope, f"H1a {e[key]['h1a']}; flatter/steeper {e[key]['pairs_flatter_than_minus_1']}/{e[key]['pairs_steeper_than_minus_1']}"))
+
+            for design, d in entry["removal"].items():
+                claims += [
+                    claim(f"{stage}.{task}.{design}.min_holm_margin", f"Smallest full-evidence margin of a Holm-separated pair, {design}, {task}",
+                          d["min_margin_holm_separated_pp"], source, "Minimum over Holm-separated pairs.", "verified-artifact",
+                          scope, "Descriptive", "pp"),
+                    claim(f"{stage}.{task}.{design}.max_shift", f"Largest replicate shift of any pair, any mechanism, {design}, {task}",
+                          d["max_replicate_shift_any_pair_pp"], source, "Maximum over pairs, replicates and mechanisms.",
+                          "verified-artifact", scope, "Descriptive", "pp"),
+                    claim(f"{stage}.{task}.{design}.strict_reversals", f"Most strict reversals per replicate, all pairs, any mechanism, {design}, {task}",
+                          d["max_mean_strict_reversals_per_replicate"], source, "Maximum over mechanisms of the mean per replicate.",
+                          "verified-artifact", scope, "Descriptive (RD l.167)")
+                ]
+
+        for scope_name, k in report[stage]["kappa"].items():
+            claims.append(claim(
+                f"{stage}.kappa.{scope_name}.median_corr", f"Median correlation of fixed and refitted bootstrap draws, {scope_name}",
+                k["median_corr_fixed_refit"], source, "Median over 91 pairs.", "verified-artifact", scope, "Descriptive"))
+
+    s = report["item_parameters"]
+    claims.append(claim("items.pooled_13_vs_released", "Largest difference between 13-task pooled and released item parameters",
+                        s["max_abs_diff_13_task_vs_released"], source, "Maximum over 5 gamma and 5 beta.",
+                        "verified-artifact", scope, "Released items are in-sample for held-out tasks"))
+    for task, shift in s["max_contrast_shift_7_to_13_pp"].items():
+        claims.append(claim(f"items.{task}.suite_shift", f"Largest contrast shift between 7- and 13-task item fits, {task}",
+                            shift, source, "Maximum over 91 pairs.", "verified-artifact", scope, "Descriptive", "pp"))
+
+    return claims
+
+
+# ---------- Retrospective removal ----------
+
+def thinning_arrays(task):
+    # Returns, per design: same-design reference (queries x pairs),
+    # replicate query-mean contrasts (replicates x pairs) and the source path.
+    if task == "NanoFiQA2018Retrieval":
+        data = np.load(FIQA_THINNING)
+        return {
+            "p1": (data["phase_one_reference"], data["p1_thin"].mean(axis=1), FIQA_THINNING),
+            "p2": (data["full_reference"], data["p2_thin"].mean(axis=1), FIQA_THINNING)
+        }, data["model_pairs"]
+
+    path = FEVER_THINNING if task == "NanoFEVERRetrieval" else NFCORPUS_THINNING
+    data = np.load(path)
+    assert data["designs"].tolist() == ["p1_thin", "p2_thin"]
+    return {
+        design: (data["references"][k], data["draws"][k].mean(axis=1), path)
+        for k, design in enumerate(DESIGNS)
+    }, data["model_pairs"]
+
+
 def build():
     thinning, thinning_series = thinning_claims_and_series()
     pooled, pooled_series = pooled_claims_and_series()
@@ -623,7 +667,7 @@ def build():
     discrepancy, discrepancy_series = discrepancy_claims_and_series()
 
     claims = (baseline_claims() + theoremqa_claims() + pooled + thinning + approximation
-              + discrepancy + constant_claims() + coverage_claims() + protocol_claims())
+              + discrepancy + constant_claims() + coverage_claims() + protocol_claims() + sensitivity_claims())
     identifiers = [entry["id"] for entry in claims]
     assert len(identifiers) == len(set(identifiers))
 

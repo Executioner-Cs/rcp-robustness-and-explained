@@ -49,7 +49,7 @@
     ordering reversed, and no tie was created or broken. We held the released tournament scores and five difficulty and
     discrimination pairs fixed, recovered the released scale and shift with an affine map, then optimized the same
     objective with the same rubric answers and priors in float64. Upstream minimizes this objective divided by the number of responses, in float32.</p>
-  <p>The difference is consistent with the stopping rule documented in Cohere’s code. Its float32 optimizer stops at about 10<sup>−6</sup> in mean units, a few units on the summed objective, and the library counts a summed gradient up to 1.0 as converged (<a href="https://github.com/cohere-ai/rcp/blob/7ca1241452bb8beb2a4b2658be7b656db3e94d64/packages/rcp-core/src/rcp_core/irt/_tournament_2pl.py#L38-L42"><code>_tournament_2pl.py</code>, lines 38–42</a>). The fit routine warns that weakly identified queries “can sit away from their MAP” (<a href="https://github.com/cohere-ai/rcp/blob/7ca1241452bb8beb2a4b2658be7b656db3e94d64/packages/rcp/src/rcp/calibration/fit.py#L785-L791"><code>fit.py</code>, lines 785–791</a>). We have not confirmed this by rerunning Cohere’s fit. Our projected gradients are measured in τ units and are not directly comparable to that threshold. Human agreement was outside this check. These are exploratory development tasks, with no held-out
+  <p>The difference is consistent with the stopping rule documented in Cohere’s code. Its float32 optimizer stops at about 10<sup>−6</sup> in mean units, a few units on the summed objective, and the library counts a summed gradient up to 1.0 as converged (<a href="https://github.com/cohere-ai/rcp/blob/7ca1241452bb8beb2a4b2658be7b656db3e94d64/packages/rcp-core/src/rcp_core/irt/_tournament_2pl.py#L38-L42"><code>_tournament_2pl.py</code>, lines 38–42</a>). The fit routine warns that weakly identified queries “can sit away from their MAP” (<a href="https://github.com/cohere-ai/rcp/blob/7ca1241452bb8beb2a4b2658be7b656db3e94d64/packages/rcp/src/rcp/calibration/fit.py#L785-L791"><code>fit.py</code>, lines 785–791</a>). We have not confirmed this by rerunning Cohere’s fit. Our projected gradient is the largest absolute component, over scale and shift, of one query's summed objective. It is not the same quantity as that threshold, so the two are not directly comparable. Human agreement was outside this check. These are exploratory development tasks, with no held-out
     confirmation. <a href="reproduce.html#commands">Run the conditional refit.</a></p>
 
   <nav class="inv-contents wide" aria-label="Investigation sections">
@@ -62,16 +62,20 @@
 
   <h2 class="scene-title" id="inv-0">Confirmed on held-out tasks</h2>
   <p>The questions below began as development pilots. They were then retested under a
-    <a href="https://github.com/Executioner-Cs/rcp-robustness-and-explained/blob/main/PROTOCOL.md">protocol</a> frozen and publicly timestamped before any validation or held-out rubric
-    answers were downloaded. Held-out means six NanoBEIR tasks that played no part in any analysis decision.</p>
-  <p><strong>Re-estimating the shared item parameters did not measurably change query-bootstrap variance.</strong> The median
-    ratio of refitted to fixed-gain standard error (√κ) is 0.9998–1.0006 per task, and the frozen rule rates 1,174 of 1,183 task–pair comparisons, and every pair of the suite mean, as negligible (interval inside [0.95, 1.05]). The remaining 9 are inconclusive and none differs from 1. In a synthetic test with known truth, nominal 95%
+    <a href="https://github.com/Executioner-Cs/rcp-robustness-and-explained/blob/main/PROTOCOL.md">protocol</a> whose rules, seeds and code were frozen and publicly timestamped before any
+    validation or held-out analysis. The rubric answers had been downloaded about seven hours earlier for an unrelated
+    coverage check; a review of the session logs found they were read only for column names and id coverage (deviation 6).
+    Held-out means six NanoBEIR tasks whose rubric answers played no part in any analysis decision. Their runs were public, and the released item parameters were fit on all 13 tasks.</p>
+  <p><strong>Re-estimating the 10 shared item parameters did not measurably change query-bootstrap variance at full budget.</strong> The median
+    ratio of refitted to fixed-gain standard error (√κ) is 0.9998–1.0006 per task, and the frozen rule rates 1,174 of 1,183 task–pair comparisons, and every pair of the suite mean, as negligible (interval inside [0.95, 1.05]). The remaining 9 are inconclusive and none differs from 1.
+    This was expected: with about 5,000 rubric answers per query, fixed and refitted bootstrap draws are almost perfectly correlated. It does not extend to sparse judging budgets. In a synthetic test with known truth, nominal 95%
     intervals covered 93.9% with fixed gains and 93.8% with refitting. This is consistent with the paper's fixed-gain bootstrap,
-    within this study's scope: NanoBEIR, one judge and the full judging budget.</p>
-  <p><strong>Evidence variability is small, and separated pairs never reversed.</strong> Resampling the released judging
-    windows explains at most 1.5% of per-query variance on held-out tasks. No pair with |t| ≥ 3 changed sign in any resampling replicate. No
-    Holm-separated pair reversed under any of five judgment-removal mechanisms. Score-dependent removal shifted contrasts
-    by a median of 0.03–0.14 points per task (up to 0.40 for one pair). An adversarial stress test shifted them by a median of up to 0.55 points (up to 1.75 for one pair).</p>
+    within this study's scope: NanoBEIR, one judge, fixed Stage A scores and the full judging budget.</p>
+  <p><strong>Resampling the released judging windows changes little, and separated pairs did not reverse.</strong> Window resampling
+    explains at most 1.5% of per-query variance on held-out tasks. This share does not measure judge error or bias. No pair with |t| ≥ 3 changed sign in any resampling replicate. No
+    Holm-separated pair reversed under any of five judgment-removal mechanisms, but those pairs led by at least 3.29 points while no removal moved a pair by more than 1.96, so this test had little room to fail. Near-tied pairs did swap order. Score-dependent removal shifted contrasts
+    by a median of 0.02–0.14 points per task (up to 0.40 for one pair). An adversarial stress test shifted them by a median of up to 0.55 points (up to 1.75 for one pair).</p>
+  <p><strong>The budget-scaling test is not robust.</strong> Under the frozen rule, variance departed from 1/budget scaling on 5 of 6 held-out tasks. After correcting the realized budgets (0.24/0.50/0.76, not 0.25/0.50/0.75) and adding Monte Carlo error, it departed on 3 of 6, almost always flatter than 1/budget: <a href="https://github.com/Executioner-Cs/rcp-robustness-and-explained/blob/main/reports/SENSITIVITY.md">post-hoc sensitivity checks</a>.</p>
   <p>Full tables: <a href="https://github.com/Executioner-Cs/rcp-robustness-and-explained/blob/main/reports/HELD-OUT.md">held-out report</a>, <a href="https://github.com/Executioner-Cs/rcp-robustness-and-explained/blob/main/reports/VALIDATION.md">validation report</a>,
     <a href="https://github.com/Executioner-Cs/rcp-robustness-and-explained/blob/main/METHODS.md">methods</a>.</p>
 

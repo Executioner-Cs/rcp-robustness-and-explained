@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 
 from src.calibration import calibration_loss, calibration_gradient, projected_gradient_norm
-from src.pipeline import CRITERION_COLUMNS, DEVELOPMENT_TASKS, load_task, score_queries
+from src.pipeline import check, CRITERION_COLUMNS, DEVELOPMENT_TASKS, load_task, score_queries
 from src.uncertainty import paired_contrasts
 
 
@@ -27,13 +27,13 @@ queries = pd.read_csv(f"{ARTIFACT}_queries.csv", dtype={"query-id": str})
 with open(f"{ARTIFACT}_summary.json") as file:
     summary = json.load(file)
 
-assert len(queries) == 150
-assert summary["upstream_commit"] == open("upstream-commit.txt").read().strip()
+check(len(queries) == 150, "check failed")
+check(summary["upstream_commit"] == open("upstream-commit.txt").read().strip(), "check failed")
 
 for task in DEVELOPMENT_TASKS:
     observations, candidates, rerankers, gamma, beta = load_task(task)
     rows = queries[queries["task"] == task].set_index("query-id")
-    assert len(rows) == 50
+    check(len(rows) == 50, "check failed")
 
     for query_id, group in observations.groupby("query-id"):
         # Identical objective inputs for both parameter sets.
@@ -44,17 +44,17 @@ for task in DEVELOPMENT_TASKS:
             params = np.array([row[f"{prefix}_tau"], row[f"{prefix}_alpha"]])
             loss = calibration_loss(params, *args)
             gradient = projected_gradient_norm(params, calibration_gradient(params, *args))
-            assert abs(loss - row[f"{prefix}_loss"]) <= 1e-9 * abs(loss), (task, query_id, prefix)
-            assert abs(gradient - row[f"{prefix}_projected_gradient"]) <= 1e-9 * max(gradient, 1e-6), (task, query_id, prefix)
+            check(abs(loss - row[f"{prefix}_loss"]) <= 1e-9 * abs(loss), f"mismatch: {(task, query_id, prefix)}")
+            check(abs(gradient - row[f"{prefix}_projected_gradient"]) <= 1e-9 * max(gradient, 1e-6), f"mismatch: {(task, query_id, prefix)}")
 
     values = summary["tasks"][task]["values"]
     improvement = rows["released_loss"] - rows["ours_loss"]
-    assert np.isclose(values["max_objective_improvement"], improvement.max(), rtol=1e-12)
-    assert np.isclose(values["min_objective_improvement"], improvement.min(), rtol=1e-12)
-    assert np.isclose(values["max_projected_gradient"], rows["ours_projected_gradient"].max(), rtol=1e-12)
-    assert np.isclose(values["max_released_projected_gradient"], rows["released_projected_gradient"].max(), rtol=1e-12)
-    assert np.isclose(values["max_theta_difference"], rows["max_theta_difference"].max(), rtol=1e-12)
-    assert all(summary["tasks"][task]["agrees_with_log"].values()), task
+    check(np.isclose(values["max_objective_improvement"], improvement.max(), rtol=1e-12), "check failed")
+    check(np.isclose(values["min_objective_improvement"], improvement.min(), rtol=1e-12), "check failed")
+    check(np.isclose(values["max_projected_gradient"], rows["ours_projected_gradient"].max(), rtol=1e-12), "check failed")
+    check(np.isclose(values["max_released_projected_gradient"], rows["released_projected_gradient"].max(), rtol=1e-12), "check failed")
+    check(np.isclose(values["max_theta_difference"], rows["max_theta_difference"].max(), rtol=1e-12), "check failed")
+    check(all(summary["tasks"][task]["agrees_with_log"].values()), f"check failed for {task}")
 
     # The CSV stores parameters only. Rebuild both sets of reranker scores from the
     # saved parameters with the project scorer (itself checked against upstream in
@@ -82,7 +82,7 @@ for task in DEVELOPMENT_TASKS:
         "tie_changes": int(((ours_contrasts == 0) != (released_contrasts == 0)).sum())
     }
     for name, value in rebuilt.items():
-        assert np.isclose(values[name], value, rtol=1e-9, atol=1e-12), (task, name, values[name], value)
+        check(np.isclose(values[name], value, rtol=1e-9, atol=1e-12), f"mismatch: {(task, name, values[name], value)}")
 
     print(f"{task}: objective lower for {int((improvement > 0).sum())} of 50 queries; "
           f"max improvement {improvement.max():.6f}; released |pg| max {rows['released_projected_gradient'].max():.3f}; "

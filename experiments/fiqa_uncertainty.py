@@ -310,8 +310,11 @@ if __name__ == "__main__":
 
     summary.to_csv(
         "results/fiqa/evidence_summary.csv",
-        index=False
+        index=False,
+        mode="x"
     )
+
+    open("results/fiqa/evidence.npz", "x").close()  # refuse to overwrite an archived result
 
     np.savez_compressed(
         "results/fiqa/evidence.npz",

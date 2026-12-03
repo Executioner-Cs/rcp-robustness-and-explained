@@ -302,6 +302,8 @@ def run_validation(
             else "results/synthetic/dependent.npz"
         )
 
+        open(filename, "x").close()  # refuse to overwrite an archived result
+
         np.savez_compressed(
             filename,
             seed=seed,

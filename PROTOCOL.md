@@ -31,7 +31,7 @@ Committed 2026-12-02, before the formal run. Implements RD §11 step 2 (l.215), 
 
 ## B. Frozen protocol for the validation and held-out runs
 
-Committed and tagged `protocol-freeze` before any validation or held-out rubric answers (`judge_criteria`) were downloaded. Everything below is fixed. Later commits may add only (a) data hashes for newly downloaded files, (b) result exports and reports, and (c) logged deviations.
+Committed and tagged `protocol-freeze` before any validation or held-out rubric answers (`judge_criteria`) were downloaded. *[Added 2026-12-03: this sentence is incorrect. The files were downloaded earlier and read only for column names and id coverage. See deviation 6.]* Everything below is fixed. Later commits may add only (a) data hashes for newly downloaded files, (b) result exports and reports, and (c) logged deviations.
 
 ### B1. Tasks and data access
 
@@ -175,3 +175,23 @@ Run with the development settings, each module reproduces the archived developme
    - The main bootstrap and the nested interval run in parts over replicate or outer-sample ranges, then merge (`protocol_kappa.run_part`, `merge_run`, `nested_part`, `merge_nested`).
    - Every part generates the full draws from the frozen seed, so the merged result equals a single run. On the development settings the merged parts reproduced the pilot and a single nested run exactly (12 of 12 and 1 of 1 arrays identical).
    - Reason: one serial run took about 30 s per replicate on shared cores. The serial validation run was stopped at replicate 96 and replaced by parts with the same seed.
+6. **The rubric answers were downloaded before the freeze, not after it (found by the 2026-12-03 independent audit).**
+   - Section B says it was "committed and tagged before any validation or held-out rubric answers were downloaded". That sentence is false.
+   - On 2026-12-02 at 06:57Z, about 7 hours before the freeze release (14:02Z), all 13 NanoBEIR `judge_criteria` files were downloaded into a temporary folder. They were fetched together with BRIGHT and ViDoRe files for a check of human-study coverage. The files are byte-identical to the hashes later recorded in `DATA_SHA256`.
+   - The audit reviewed every tool call made before the freeze in the project's Claude Code session logs. Validation and held-out files were read only twice:
+     - once for their shape and column names (NanoArguAnaRetrieval);
+     - once to count which human-graded (query, document) ids appear in them.
+   - No rubric values from those tasks were aggregated, fitted or scored before the freeze. Work done outside those session logs cannot be verified.
+   - The rules in section B, the seeds and the code were fixed at the tag and have not changed since, apart from deviations 3–5. The later downloads into `data/raw` (validation 14:02:47Z, held-out 20:53:47Z) follow the order section B describes.
+7. **The H1a budgets as realized differ from the nominal values (found by the 2026-12-03 audit).**
+   - `bootstrap_phase_calls` keeps `max(1, round(n × f))` windows per phase. Python rounds halves to even, so a 50-window phase at f = 0.25 keeps 12 windows, not 12.5, and at f = 0.75 keeps 38.
+   - The realized task-mean budgets are therefore about 0.240, 0.499 and 0.760, while `budget_slope` uses 0.25, 0.5 and 0.75.
+   - The frozen H1a verdicts are kept as computed. `reports/SENSITIVITY.md` reports H1a with the realized budgets and with Monte Carlo error added. It is a post-hoc analysis and is labelled as one.
+8. **Wording of the removal mechanism (found by the 2026-12-03 audit).** Section B5 says windows "are kept with probability proportional to exp(s · z)". The sampler actually draws windows by successive sampling without replacement with weights exp(s·z) (Gumbel top-k). Inclusion probabilities increase with z but are not exactly proportional to the weights. The code is unchanged. This deviation corrects only the description.
+9. **Hardening after the audit (2026-12-03). None of these changes alters any output.**
+   - `src/endpoints.holm` no longer counts a NaN p-value as rejected. No NaN reaches it in any run.
+   - `src/sampling.sample_phase_calls_weighted` gained the two input checks that `sample_phase_calls` already had: empty input, and a missing Phase 2. Neither condition occurs in the data.
+   - Older development scripts now refuse to overwrite archived results.
+   - The verifier scripts use explicit checks instead of `assert`, and `scripts/compare_results.py` fails when nothing was compared or files differ.
+   - New post-hoc material: `scripts/audit_sensitivity.py` and `reports/SENSITIVITY.md`.
+   - `scripts/protocol_report.py` now fails when a κ result file is missing, instead of recording "not available". The verdict functions are unchanged, and both stage reports regenerate byte-identically.

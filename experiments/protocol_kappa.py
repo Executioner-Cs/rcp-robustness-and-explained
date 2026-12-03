@@ -17,7 +17,7 @@ from experiments.pooled_joint_bootstrap import (
 # Regime-R variance ratio kappa (research_design.md E-C) for any list of
 # tasks. Generalises experiments/pooled_joint_bootstrap.py: with the three
 # development tasks, its seed and 30 replicates, run() reproduces that
-# pilot exactly (tests/test_protocol_kappa.py). nested_interval() adds the
+# pilot exactly (scripts/verify_protocol_equivalence.py). nested_interval() adds the
 # statistical interval for sqrt(kappa) that PROTOCOL.md requires.
 
 MODELS = 14

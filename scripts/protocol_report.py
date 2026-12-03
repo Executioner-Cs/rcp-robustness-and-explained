@@ -159,13 +159,10 @@ def report(stage):
             "removal": removal_verdicts(np.load(f"{folder}/removal_{task}.npz"))
         }
 
-    try:
-        main = np.load(f"{folder}/kappa.npz")
-        nested = np.load(f"{folder}/kappa_interval.npz")
-        result["kappa"] = kappa_verdicts(main, nested)
-        result["kappa_max_gradient"] = float(main["gradients"].max())
-    except FileNotFoundError as error:
-        result["kappa"] = f"not available: {error}"
+    main = np.load(f"{folder}/kappa.npz")
+    nested = np.load(f"{folder}/kappa_interval.npz")
+    result["kappa"] = kappa_verdicts(main, nested)
+    result["kappa_max_gradient"] = float(main["gradients"].max())
 
     with open(f"{folder}/report.json", "w") as file:
         json.dump(result, file, indent=2)

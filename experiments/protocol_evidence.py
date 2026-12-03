@@ -12,7 +12,7 @@ from experiments.fiqa_uncertainty import safe_ratio
 # RQ1 for any task (research_design.md E-A, E-B, H1a, H1b). Generalises
 # experiments/fiqa_uncertainty.py: for NanoFiQA2018Retrieval with its seed,
 # evidence_run() reproduces that experiment's V1/V2 draws and lambda
-# intervals exactly (tests/test_protocol_evidence.py).
+# intervals exactly (scripts/verify_protocol_equivalence.py).
 
 QUERY_BOOTSTRAP_REPLICATES = 1000
 

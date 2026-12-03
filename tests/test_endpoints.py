@@ -46,6 +46,9 @@ def test_holm_hand_example():
         expected[order] = np.minimum(adjusted, 1) <= 0.05
         assert (holm(p) == expected).all()
 
+    # A NaN p-value is never rejected.
+    assert holm(np.array([0.001, np.nan])).tolist() == [True, False]
+
     print("Holm matches the hand example and adjusted p-values.")
 
 
