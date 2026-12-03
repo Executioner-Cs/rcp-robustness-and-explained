@@ -18,25 +18,27 @@ python3 -m http.server -d docs 8000
 
 ## Findings
 
-Every analysis below follows [PROTOCOL.md](PROTOCOL.md). It was frozen and publicly timestamped before any validation or held-out rubric answers were downloaded. The held-out results come from 6 NanoBEIR tasks that played no part in any analysis decision, and they are the confirmatory ones. [METHODS.md](METHODS.md) lists everything that was run, everything that was not, and every deviation.
+Every analysis below follows [PROTOCOL.md](PROTOCOL.md). It was frozen and publicly timestamped before any validation or held-out rubric answers were downloaded. The 6 held-out NanoBEIR tasks played no part in any analysis decision, so their results are the confirmatory ones. Development and validation tasks also enter the pooled κ fit, by design. Scope throughout: NanoBEIR, the released Qwen3.5 judge, and the full judging budget. [METHODS.md](METHODS.md) lists everything that was run, everything that was not, every deviation, and the limitations.
 
-- **Cohere's fixed-gain bootstrap holds up.**
-  - Re-estimating the shared rubric item parameters in every bootstrap replicate leaves query-level variance unchanged. Across all 13 tasks the median √κ is 1.000, and the frozen rule rates 1,174 of 1,183 task–pair comparisons and all 91 pairs of the suite mean as negligible (√κ interval inside [0.95, 1.05]). The other 9, all on NanoTouche2020 with 49 queries, are inconclusive, and none differs from 1.
-  - In a synthetic test with known truth, nominal 95% intervals covered 93.9% with fixed gains and 93.8% with refitting. Both are inside the band fixed before the run (PROTOCOL A3, outcome 1).
-- **Judge noise is negligible at the released budget.**
-  - Re-judging accounts for at most 1.5% of per-query variance on the held-out tasks (λ; threshold 9%).
-  - The evidence SD of a reranker contrast is about 0.05–0.12 points.
-  - In 200 re-judging replicates per task, no pair with full-evidence |t| ≥ 3 ever changed sign, on any of the 10 tasks.
+- **Re-estimating the shared rubric item parameters did not measurably change query-bootstrap variance.**
+  - The ratio of refitted to fixed-gain standard error (√κ) has a median of 0.9998–1.0006 per task, and every pair lies between 0.988 and 1.017 in the held-out-stage run.
+  - The frozen rule rates 1,174 of 1,183 held-out-stage task–pair comparisons, and all 91 pairs of the suite mean, as negligible (interval inside [0.95, 1.05]). The other 9 are inconclusive, all on NanoTouche2020 (49 queries), and none differs from 1.
+  - The fixed branch uses this project's pooled joint fit rather than the released item parameters.
+  - In a synthetic test with known truth, nominal 95% intervals covered 93.9% with fixed gains and 93.8% with refitting (Monte Carlo 95% interval about ±1 point). Both are inside the band fixed before the run (PROTOCOL A3, outcome 1). This is consistent with the paper's fixed-gain query bootstrap.
+- **Sampling variability of the released Stage B evidence is small.**
+  - In window-resampling replicates (V1; no new judging), evidence accounts for at most 1.5% of per-query variance on held-out tasks (λ; threshold 9%).
+  - The evidence SD of a reranker contrast has a median of 0.05–0.12 points per task; the largest pair is 0.21.
+  - In 200 replicates per task, no pair with full-evidence |t| ≥ 3 changed sign on any of the 10 tasks. Holm-adjusted separation status did change for up to 8 near-threshold pairs per task.
 - **Removing judgments never reversed a statistically separated pair.**
-  - This covers 10 validation and held-out tasks, 2 removal designs and 5 mechanisms, with 200 replicates each. No pair separated after Holm adjustment ever reversed.
-  - Score-dependent removal (M1) shifted contrasts by 0.03–0.14 points. That is enough to reject the hypothesis that it is ignorable (H2a), which under the protocol points to mild misspecification of the 2PL model.
-  - The adversarial outcome-dependent stress test (M2) shifted contrasts by up to 0.55 points.
+  - This covers 10 validation and held-out tasks, 2 removal designs and 5 mechanisms, with 200 replicates each. No Holm-separated pair reversed.
+  - Score-dependent removal (M1) shifted contrasts systematically: by a median of 0.03–0.14 points per task, and up to 0.40 points for one pair. H2a (ignorability) is therefore not supported. The design notes that this can reflect model misspecification or finite-sample MAP and prior effects; the study does not separate them.
+  - The adversarial outcome-dependent stress test (M2) shifted contrasts by a median of up to 0.55 points per task, and up to 1.75 points for one pair.
 - **Variance does not always scale exactly as 1/budget.**
   - Median slopes ranged from −0.91 to −1.05.
   - On 5 of 6 held-out tasks, more than 10% of pairs departed from −1 (H1a falsified), in both directions.
-  - The interval for this test reflects query uncertainty only.
+  - The interval for this test reflects query uncertainty only, not Monte Carlo error.
 - **Two loose ends in the release are closed.**
-  - The released per-query calibrations stop short of their optimum, consistent with Cohere's documented float32 stopping rule (below).
+  - The released per-query calibrations differ slightly from a float64 re-optimization of the same objective, consistent with Cohere's documented float32 stopping rule (below).
   - The one documented deviation in Cohere's reproduction, BRIGHT TheoremQA Theorems, reproduces exactly with later BRIGHT gold ids (28 of 28 values).
 
 Full tables: [reports/VALIDATION.md](reports/VALIDATION.md) and [reports/HELD-OUT.md](reports/HELD-OUT.md).
@@ -85,7 +87,7 @@ The script creates a CSV and a JSON summary and expects both paths to be absent.
 
 ## Check the claims ledger
 
-Every number in [CLAIMS.md](CLAIMS.md) names its source file, and `docs/data/claims.json` records that file's SHA-256. The source files are in the results archive attached to the [`results-final` release](https://github.com/Executioner-Cs/rcp-robustness-and-explained/releases/tag/results-final). After the setup above, run from the repository root:
+This check does not need the refit commands above: the archive supplies every source file. Every number in [CLAIMS.md](CLAIMS.md) names its source file, and `docs/data/claims.json` records that file's SHA-256. The source files are in the results archive attached to the [`results-final` release](https://github.com/Executioner-Cs/rcp-robustness-and-explained/releases/tag/results-final). After the setup above, run from the repository root:
 
 ```bash
 gh release download results-final -R Executioner-Cs/rcp-robustness-and-explained
@@ -114,13 +116,17 @@ python -c "from scripts.protocol_report import report; report('validation')"
 
 Run `task_analyses` for each task of the stage, `kappa_part` over 0–1000 in steps of 125, and `interval_part` over 0–50 in steps of 5. `scripts/verify_protocol_equivalence.py` shows that these modules reproduce the development results exactly.
 
-Run the Python and JavaScript regression checks after setup.
+## Regression tests
+
+Run these after the setup in "Reproduce the conditional refit".
 
 ```bash
 python -m tests.test_calibration
 python -m tests.test_joint_calibration
 python -m tests.test_scoring
 python -m tests.test_uncertainty
+python -m tests.test_endpoints
+python -m tests.test_missingness
 node --test docs/js/*.test.mjs
 ```
 
@@ -129,6 +135,7 @@ With the results archive unpacked, also run:
 ```bash
 python -m tests.test_newton_first
 python -m tests.test_site_data
+python -m tests.test_theoremqa
 ```
 
 ## Credit and licensing

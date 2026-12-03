@@ -21,3 +21,7 @@ references/papers/*.pdf
 
 # Raw experiment outputs are published as a release asset, not in Git
 results/
+
+# Downloaded results release
+rcp-robustness-results-*.zip
+rcp-robustness-results-*.zip.sha256

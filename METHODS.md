@@ -77,6 +77,7 @@ PROTOCOL.md lists every deviation with its reason. In brief:
 2. The freeze was tagged before the full development rerun finished.
 3. NanoArguAna rubric answers outside the evaluation pool are dropped.
 4. The rubric schedule uses the judged pool size.
+5. κ is computed in parallel parts with identical results. The serial run it replaced was stopped before writing output, so its 96 replicates could not be compared directly.
 
 ## Results
 
@@ -88,17 +89,20 @@ Every number below is a ledger entry in [CLAIMS.md](CLAIMS.md), traced to its so
   - In one file, the only differing values are wall-clock seconds stored inside a diagnostics array.
   - Every scientific value reproduces.
 - **A3, synthetic coverage.**
-  - Mean coverage of nominal 95% intervals is 93.9% for fixed gains and 93.8% for joint refits. Both are inside [92.5%, 97.5%], which is pre-specified outcome 1.
+  - Mean coverage of nominal 95% intervals is 93.9% for fixed gains and 93.8% for joint refits. The Monte Carlo 95% intervals are [92.9%, 94.9%] and [92.8%, 94.9%]. Both means are inside [92.5%, 97.5%], which is pre-specified outcome 1.
+  - Both branches cover slightly below nominal, so the shortfall is a property of a 50-query bootstrap rather than of fixed gains.
   - In each branch, 18 of 91 pairs fall individually below 92.5%.
   - All 20,200 fits converged, with no boundary solutions.
 - **Validation and held-out runs.** Full tables are in [reports/VALIDATION.md](reports/VALIDATION.md) and [reports/HELD-OUT.md](reports/HELD-OUT.md).
   - **RQ1.**
-    - λ is negligible on all 10 tasks (maximum 1.5%).
-    - H1b is supported on all 10. No pair with |t| ≥ 3 changed sign in any re-judging replicate.
+    - λ is negligible on all 10 tasks (maximum 1.5%), estimated from window-resampling replicates (V1). No new judging was done.
+    - Holm-adjusted separation status changed for up to 8 near-threshold pairs per task, with a maximum flip probability of 0.45.
+    - H1b is supported on all 10. No pair with |t| ≥ 3 changed sign in any window-resampling replicate.
     - H1a is falsified on 1 of 4 validation tasks and 5 of 6 held-out tasks, with median slopes between −0.91 and −1.05.
   - **RQ2.**
     - H2c is supported for every task, design and strength.
-    - H2a is not supported for any. M1 shifts are 0.03–0.14 points.
+    - H2a is not supported for any. M1 shifts have a per-task median of 0.03–0.14 points and reach at most 0.40 for one pair. M2 shifts reach a per-task median of 0.55 and at most 1.75 for one pair.
+    - RD §16.4 (l.471–473, l.484–485) notes that bias under covariate-dependent removal can reflect finite-sample MAP and prior effects as well as misspecification. This study does not separate the two.
     - No Holm-separated pair reversed under any mechanism.
   - **RQ3.**
     - Validation: all 91 pairs negligible in 6 of 7 tasks and in the suite mean. NanoTouche2020 has 22 inconclusive and none different.
@@ -109,5 +113,8 @@ Every number below is a ledger entry in [CLAIMS.md](CLAIMS.md), traced to its so
 - **Judge.** One judge model throughout. The findings concern the released Stage B evidence and do not establish agreement with human judgment.
 - **H1a interval.** It reflects query uncertainty but not the Monte Carlo error of the 200 replicates per budget, so small departures from −1 can be flagged.
 - **Score-dependent removal.** The M1 result shows sensitivity to how judgments go missing. It does not show that real judging is biased.
-- **κ.** It is estimated at the full judging budget only.
+- **κ.**
+  - It is estimated at the full judging budget only.
+  - The fixed branch is this project's pooled joint fit, not the released item parameters.
+  - The nested interval uses 50 outer samples of 50 inner replicates. The Monte Carlo rule checks the main estimate, not the interval endpoints.
 - **Pre-specification records.** The development pre-specification rests on private commit timestamps. The freeze for the confirmatory runs is publicly timestamped.

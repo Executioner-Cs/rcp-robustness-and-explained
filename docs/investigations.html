@@ -64,13 +64,14 @@
   <p>The questions below began as development pilots. They were then retested under a
     <a href="https://github.com/Executioner-Cs/rcp-robustness-and-explained/blob/main/PROTOCOL.md">protocol</a> frozen and publicly timestamped before any validation or held-out rubric
     answers were downloaded. Held-out means six NanoBEIR tasks that played no part in any analysis decision.</p>
-  <p><strong>Refitting the calibration adds no variance.</strong> Across all 13 tasks the median ratio of refitted to
-    fixed-gain standard error (√κ) is 1.000, and the frozen rule rates 1,174 of 1,183 task–pair comparisons, and every pair of the suite mean, as negligible (interval inside [0.95, 1.05]). The remaining 9 are inconclusive and none differs from 1. In a synthetic test with known truth, nominal 95%
-    intervals covered 93.9% with fixed gains and 93.8% with refitting. This supports the paper's fixed-gain bootstrap.</p>
-  <p><strong>Judge noise is negligible, and separated pairs never reversed.</strong> Re-judging explains at most 1.5% of
-    per-query variance on held-out tasks. No pair with |t| ≥ 3 changed sign in any re-judging replicate. No
+  <p><strong>Re-estimating the shared item parameters did not measurably change query-bootstrap variance.</strong> The median
+    ratio of refitted to fixed-gain standard error (√κ) is 0.9998–1.0006 per task, and the frozen rule rates 1,174 of 1,183 task–pair comparisons, and every pair of the suite mean, as negligible (interval inside [0.95, 1.05]). The remaining 9 are inconclusive and none differs from 1. In a synthetic test with known truth, nominal 95%
+    intervals covered 93.9% with fixed gains and 93.8% with refitting. This is consistent with the paper's fixed-gain bootstrap,
+    within this study's scope: NanoBEIR, one judge and the full judging budget.</p>
+  <p><strong>Evidence variability is small, and separated pairs never reversed.</strong> Resampling the released judging
+    windows explains at most 1.5% of per-query variance on held-out tasks. No pair with |t| ≥ 3 changed sign in any resampling replicate. No
     Holm-separated pair reversed under any of five judgment-removal mechanisms. Score-dependent removal shifted contrasts
-    by 0.03–0.14 points, and an adversarial stress test by up to 0.55.</p>
+    by a median of 0.03–0.14 points per task (up to 0.40 for one pair). An adversarial stress test shifted them by a median of up to 0.55 points (up to 1.75 for one pair).</p>
   <p>Full tables: <a href="https://github.com/Executioner-Cs/rcp-robustness-and-explained/blob/main/reports/HELD-OUT.md">held-out report</a>, <a href="https://github.com/Executioner-Cs/rcp-robustness-and-explained/blob/main/reports/VALIDATION.md">validation report</a>,
     <a href="https://github.com/Executioner-Cs/rcp-robustness-and-explained/blob/main/METHODS.md">methods</a>.</p>
 
