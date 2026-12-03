@@ -96,7 +96,7 @@ At the released parameters, the largest gradient component of a query's summed o
 
 \section{Pre-registered protocol}\label{sec:protocol}
 
-\paragraph{Freeze.} The protocol (\texttt{PROTOCOL.md}) fixes the following, and was committed and tagged with a server-side GitHub timestamp before any validation or held-out analysis:
+\paragraph{Freeze.} The protocol (\texttt{PROTOCOL.md}) fixes the following, and was committed and tagged (\texttt{protocol-freeze}, 2026-12-02 14:02 UTC) before any validation or held-out analysis. It was also published as a GitHub release at 14:02:35 UTC, but that server record was lost when the repository was recreated on 2026-12-03 to clean commit metadata. The release notes record the SHA-256 of the frozen \texttt{PROTOCOL.md}, which still matches the tagged file. The protocol fixes:
 \begin{itemize}
 \item the task split, estimators and decision rules;
 \item the seeds (validation 20261203, held-out 20261204, synthetic 20261205);
@@ -108,7 +108,7 @@ The held-out rubric answers played no part in any analysis decision. They were n
 \item A review of every pre-freeze tool call in the project's session logs found two uses of validation or held-out files. One read column names. The other counted which human-graded document ids appear. No rubric values from those tasks were aggregated, fitted or scored before the freeze.
 \item The released item parameters were fitted on all 13 tasks, so they are in-sample for every task.
 \end{itemize}
-All nine deviations are logged with reasons. None changed a decision rule.
+All ten deviations are logged with reasons. None changed a decision rule.
 
 \paragraph{Questions and rules.}
 \begin{itemize}

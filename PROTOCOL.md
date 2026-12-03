@@ -195,3 +195,7 @@ Run with the development settings, each module reproduces the archived developme
    - The verifier scripts use explicit checks instead of `assert`, and `scripts/compare_results.py` fails when nothing was compared or files differ.
    - New post-hoc material: `scripts/audit_sensitivity.py` and `reports/SENSITIVITY.md`.
    - `scripts/protocol_report.py` now fails when a κ result file is missing, instead of recording "not available". The verdict functions are unchanged, and both stage reports regenerate byte-identically.
+10. **The repository was recreated on 2026-12-03.**
+   - Every commit message was rewritten to remove an automated co-author trailer. File contents are byte-identical.
+   - To purge the old commits from GitHub, the repository was deleted and recreated. This deleted the original `protocol-freeze` GitHub release, which had been published at 2026-12-02T14:02:35Z.
+   - The release was recreated with its original notes. The annotated tag keeps its original tagger date (2026-12-02 14:02:24Z), and the SHA-256 of the tagged `PROTOCOL.md` is still f5a86585…a131. That date is self-reported, so the freeze time no longer rests on a GitHub server record.

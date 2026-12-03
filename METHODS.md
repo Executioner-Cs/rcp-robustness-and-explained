@@ -1,6 +1,6 @@
 # Methods
 
-This document is the final account of what this project ran, how it ran, and what it did not run. The rules come from [PROTOCOL.md](PROTOCOL.md), which was frozen (tag `protocol-freeze`, GitHub release created 2026-12-02T14:02:24Z) before any validation or held-out analysis. The rubric answers had been downloaded about 7 hours earlier for an unrelated coverage check and were read only for column names and id coverage (PROTOCOL deviation 6). [references/research_design.md](references/research_design.md) is kept byte-identical as the dated record of the provisional design and of the thresholds it fixed in advance.
+This document is the final account of what this project ran, how it ran, and what it did not run. The rules come from [PROTOCOL.md](PROTOCOL.md), which was frozen (tag `protocol-freeze`, 2026-12-02 14:02Z; see deviation 10 on the release record) before any validation or held-out analysis. The rubric answers had been downloaded about 7 hours earlier for an unrelated coverage check and were read only for column names and id coverage (PROTOCOL deviation 6). [references/research_design.md](references/research_design.md) is kept byte-identical as the dated record of the provisional design and of the thresholds it fixed in advance.
 
 ## Inputs
 
@@ -44,7 +44,7 @@ The threshold used to judge the variance approximation was committed before the 
 - The phase-validation result it judges was committed in `d514d50` (13:54 the same day).
 - Lines 1–368 of the design are unchanged since `cd0ccea`.
 
-The private history is not public, so these timestamps rest on the author's record. GitHub publicly timestamps the protocol freeze for the validation and held-out runs. The download timing of their rubric answers rests on local records and session logs (deviation 6).
+The private history is not public, so these timestamps rest on the author's record. The protocol freeze for the validation and held-out runs was published as a GitHub release at 2026-12-02T14:02:35Z. That server timestamp was lost when the repository was recreated on 2026-12-03 (deviation 10). What remains is the tag's own date and the PROTOCOL.md SHA-256 recorded in the release notes. The download timing of their rubric answers rests on local records and session logs (deviation 6).
 
 ## Corrections to the provisional design
 
@@ -81,6 +81,8 @@ PROTOCOL.md lists every deviation with its reason. In brief:
 6. The rubric answers were downloaded before the freeze, for an unrelated coverage check. They were read only for column names and id coverage.
 7. The realized H1a budgets are about 0.240, 0.499 and 0.760, not the nominal 0.25, 0.5 and 0.75. Python rounds halves to even.
 8. The removal mechanism is described more precisely. Windows are drawn by weighted successive sampling, so inclusion is not exactly proportional to exp(s·z). The code is unchanged.
+9. Hardening after the audit, with no change to any output.
+10. The repository was recreated on 2026-12-03 to remove commit-message trailers. The original freeze release timestamp was lost in the process.
 
 ## Results
 
@@ -123,6 +125,6 @@ Every number below is a ledger entry in [CLAIMS.md](CLAIMS.md), traced to its so
   - The fixed branch is this project's pooled joint fit. On 13 tasks it matches the released item parameters to within 0.002. Those parameters were fit on all 13 tasks, so they are in-sample for the held-out tasks.
   - Item parameters depend on which tasks are pooled. The 7-task and 13-task fits shift NanoTouche2020 contrasts by up to 0.50 points, and the query bootstrap does not capture this.
   - The nested interval uses 50 outer samples of 50 inner replicates. The Monte Carlo rule checks the main estimate, not the interval endpoints.
-- **Pre-specification records.** The development pre-specification rests on private commit timestamps. The freeze for the confirmatory runs is publicly timestamped, but its rubric answers were downloaded before it (deviation 6).
+- **Pre-specification records.** The development pre-specification rests on private commit timestamps. The freeze for the confirmatory runs rests on the tag date, because the original release timestamp was lost when the repository was recreated (deviation 10). Its rubric answers were downloaded before the freeze (deviation 6).
 - **Descriptive outputs.** Some descriptive outputs named in the provisional design are not reported: Kendall τ-b, unadjusted separation, |t| bands, and the per-pair A3 coverage distribution. They are computed by `src/endpoints.py` but were not part of the frozen verdicts.
 - **Prior art.** The κ question is the classic two-step estimation problem (Murphy and Topel 1985). Missing-judgment evaluation has its own literature (infAP; Sakai 2007). The paper's App. C.4 already reports no separated reversal under budget replays.

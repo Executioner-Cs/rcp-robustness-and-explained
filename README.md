@@ -18,7 +18,7 @@ python3 -m http.server -d docs 8000
 
 ## Findings
 
-Every analysis below follows [PROTOCOL.md](PROTOCOL.md). Its rules, seeds and code were frozen and publicly timestamped (tag `protocol-freeze`) before any validation or held-out analysis. The rubric answers themselves had been downloaded about 7 hours earlier for an unrelated coverage check. An audit of the session logs found they were read only for column names and id coverage (deviation 6).
+Every analysis below follows [PROTOCOL.md](PROTOCOL.md). Its rules, seeds and code were frozen and tagged (`protocol-freeze`, 2026-12-02 14:02Z) before any validation or held-out analysis. The tag's date is self-reported. The original GitHub release, published at 14:02:35Z, was lost when the repository was recreated (deviation 10). The rubric answers themselves had been downloaded about 7 hours earlier for an unrelated coverage check. An audit of the session logs found they were read only for column names and id coverage (deviation 6).
 
 The held-out rubric answers played no part in any analysis decision. Their reranker runs and tournament scores were public and were used earlier, and the released item parameters were fit on all 13 tasks, so "held-out" does not mean unseen. Development and validation tasks also enter the pooled κ fit, by design.
 
