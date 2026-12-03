@@ -53,11 +53,26 @@
     confirmation. <a href="reproduce.html#commands">Run the conditional refit.</a></p>
 
   <nav class="inv-contents wide" aria-label="Investigation sections">
+    <a href="#inv-0">Held-out results</a>
     <a href="#inv-1">Release checks</a>
     <a href="#inv-2">Evidence thinning</a>
     <a href="#inv-3">Query bootstrap</a>
     <a href="#inv-4">Failed approximation</a>
   </nav>
+
+  <h2 class="scene-title" id="inv-0">Confirmed on held-out tasks</h2>
+  <p>The questions below began as development pilots. They were then retested under a
+    <a href="https://github.com/Executioner-Cs/rcp-robustness-and-explained/blob/main/PROTOCOL.md">protocol</a> frozen and publicly timestamped before any validation or held-out rubric
+    answers were downloaded. Held-out means six NanoBEIR tasks that played no part in any analysis decision.</p>
+  <p><strong>Refitting the calibration adds no variance.</strong> Across all 13 tasks the median ratio of refitted to
+    fixed-gain standard error (√κ) is 1.000, and the frozen rule rates 1,174 of 1,183 task–pair comparisons, and every pair of the suite mean, as negligible (interval inside [0.95, 1.05]). The remaining 9 are inconclusive and none differs from 1. In a synthetic test with known truth, nominal 95%
+    intervals covered 93.9% with fixed gains and 93.8% with refitting. This supports the paper's fixed-gain bootstrap.</p>
+  <p><strong>Judge noise is negligible, and separated pairs never reversed.</strong> Re-judging explains at most 1.5% of
+    per-query variance on held-out tasks. No pair with |t| ≥ 3 changed sign in any re-judging replicate. No
+    Holm-separated pair reversed under any of five judgment-removal mechanisms. Score-dependent removal shifted contrasts
+    by 0.03–0.14 points, and an adversarial stress test by up to 0.55.</p>
+  <p>Full tables: <a href="https://github.com/Executioner-Cs/rcp-robustness-and-explained/blob/main/reports/HELD-OUT.md">held-out report</a>, <a href="https://github.com/Executioner-Cs/rcp-robustness-and-explained/blob/main/reports/VALIDATION.md">validation report</a>,
+    <a href="https://github.com/Executioner-Cs/rcp-robustness-and-explained/blob/main/METHODS.md">methods</a>.</p>
 
   <h2 class="scene-title" id="inv-1">Recomputing the released tables</h2>
   <p>At commit <code>7ca1241</code>, Cohere’s reproduction script checked 1,171 values and all passed: 1,146 within its tolerances and 25 within a documented, enforced bound. The 25 are BRIGHT qrel-nDCG@10 values for TheoremQA Theorems (14 cells and 11 means), which upstream attributes to gold labels from a later BRIGHT revision. No RCP-nDCG value is among them.

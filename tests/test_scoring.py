@@ -963,16 +963,17 @@ def test_development_task_scoring():
             "Development task validation passed."
         )
 
-    # Ensure that reserved tasks remain protected.
+    # Tasks without recorded data hashes stay locked. (Held-out tasks were
+    # unlocked only after the validation report, per PROTOCOL.md B1.)
     try:
-        load_task("NanoSciFactRetrieval")
+        load_task("NanoUnreleasedRetrieval")
 
     except ValueError:
         pass
 
     else:
         raise AssertionError(
-            "Held-out task restriction was not enforced"
+            "Task without recorded hashes was not rejected"
         )
 
     print(

@@ -16,13 +16,38 @@ Can a better search engine get a worse score? Reveal missing judgments, reorder 
 python3 -m http.server -d docs 8000
 ```
 
+## Findings
+
+Every analysis below follows [PROTOCOL.md](PROTOCOL.md). It was frozen and publicly timestamped before any validation or held-out rubric answers were downloaded. The held-out results come from 6 NanoBEIR tasks that played no part in any analysis decision, and they are the confirmatory ones. [METHODS.md](METHODS.md) lists everything that was run, everything that was not, and every deviation.
+
+- **Cohere's fixed-gain bootstrap holds up.**
+  - Re-estimating the shared rubric item parameters in every bootstrap replicate leaves query-level variance unchanged. Across all 13 tasks the median √κ is 1.000, and the frozen rule rates 1,174 of 1,183 task–pair comparisons and all 91 pairs of the suite mean as negligible (√κ interval inside [0.95, 1.05]). The other 9, all on NanoTouche2020 with 49 queries, are inconclusive, and none differs from 1.
+  - In a synthetic test with known truth, nominal 95% intervals covered 93.9% with fixed gains and 93.8% with refitting. Both are inside the band fixed before the run (PROTOCOL A3, outcome 1).
+- **Judge noise is negligible at the released budget.**
+  - Re-judging accounts for at most 1.5% of per-query variance on the held-out tasks (λ; threshold 9%).
+  - The evidence SD of a reranker contrast is about 0.05–0.12 points.
+  - In 200 re-judging replicates per task, no pair with full-evidence |t| ≥ 3 ever changed sign, on any of the 10 tasks.
+- **Removing judgments never reversed a statistically separated pair.**
+  - This covers 10 validation and held-out tasks, 2 removal designs and 5 mechanisms, with 200 replicates each. No pair separated after Holm adjustment ever reversed.
+  - Score-dependent removal (M1) shifted contrasts by 0.03–0.14 points. That is enough to reject the hypothesis that it is ignorable (H2a), which under the protocol points to mild misspecification of the 2PL model.
+  - The adversarial outcome-dependent stress test (M2) shifted contrasts by up to 0.55 points.
+- **Variance does not always scale exactly as 1/budget.**
+  - Median slopes ranged from −0.91 to −1.05.
+  - On 5 of 6 held-out tasks, more than 10% of pairs departed from −1 (H1a falsified), in both directions.
+  - The interval for this test reflects query uncertainty only.
+- **Two loose ends in the release are closed.**
+  - The released per-query calibrations stop short of their optimum, consistent with Cohere's documented float32 stopping rule (below).
+  - The one documented deviation in Cohere's reproduction, BRIGHT TheoremQA Theorems, reproduces exactly with later BRIGHT gold ids (28 of 28 values).
+
+Full tables: [reports/VALIDATION.md](reports/VALIDATION.md) and [reports/HELD-OUT.md](reports/HELD-OUT.md).
+
 ## The conditional refit
 
 Cohere’s [release-2 table checks](https://raw.githubusercontent.com/cohere-ai/rcp/7ca1241452bb8beb2a4b2658be7b656db3e94d64/experiments/README.md) recompute results using released gains and explicitly leave 2PL calibration refitting outside their scope. This project holds the released tournament scores and five published criterion parameter pairs fixed and re-optimizes the scale and shift for each query against the released rubric answers.
 
 Across 150 development queries in FiQA, FEVER and NFCorpus, the specified objective decreased for every query. Per-query RCP-nDCG@10 moved by **0.01–0.13 percentage points** on average in each task, the largest change in a reranker’s task mean was **0.139 points**, and **no pairwise ordering reversed**. The largest single-query change was 5.27 points. The difference is consistent with the float32 stopping rule documented in Cohere’s code ([`_tournament_2pl.py`, lines 38–42](https://github.com/cohere-ai/rcp/blob/7ca1241452bb8beb2a4b2658be7b656db3e94d64/packages/rcp-core/src/rcp_core/irt/_tournament_2pl.py#L38-L42); [`fit.py`, lines 785–791](https://github.com/cohere-ai/rcp/blob/7ca1241452bb8beb2a4b2658be7b656db3e94d64/packages/rcp/src/rcp/calibration/fit.py#L785-L791)), which we have not confirmed by rerunning Cohere’s fit. This check covers conditional optimization on three development tasks and supports no conclusion about human agreement.
 
-The guide also reports a separate 30-draw query bootstrap comparing fixed and jointly refitted rubric parameters (κ between 0.95 and 1.07, consistent with the paper’s fixed-gain bootstrap), retrospective judgment removal, and our own proposed variance approximation, which failed its original acceptance criteria. These are exploratory development findings. The protocol remained in development and no held-out confirmation was run. See the [claims ledger](CLAIMS.md) for definitions and provenance.
+The guide also reports the development-stage pilots: a 30-draw query bootstrap comparing fixed and jointly refitted rubric parameters (κ between 0.95 and 1.07), retrospective judgment removal, and a variance approximation of our own that failed its acceptance criteria. The frozen protocol then tested these questions on validation and held-out tasks (Findings, above). The [claims ledger](CLAIMS.md) gives definitions and provenance for every number.
 
 ## Reproduce the conditional refit
 
@@ -60,18 +85,34 @@ The script creates a CSV and a JSON summary and expects both paths to be absent.
 
 ## Check the claims ledger
 
-Every number in [CLAIMS.md](CLAIMS.md) names its source file, and `docs/data/claims.json` records that file's SHA-256. The source files are in the results archive attached to the [`results-2026-12-02` release](https://github.com/Executioner-Cs/rcp-robustness-and-explained/releases/tag/results-2026-12-02). After the setup above, run from the repository root:
+Every number in [CLAIMS.md](CLAIMS.md) names its source file, and `docs/data/claims.json` records that file's SHA-256. The source files are in the results archive attached to the [`results-final` release](https://github.com/Executioner-Cs/rcp-robustness-and-explained/releases/tag/results-final). After the setup above, run from the repository root:
 
 ```bash
-gh release download results-2026-12-02 -R Executioner-Cs/rcp-robustness-and-explained
-sha256sum -c rcp-robustness-results-2026-12-02.zip.sha256
-unzip -o rcp-robustness-results-2026-12-02.zip
+gh release download results-final -R Executioner-Cs/rcp-robustness-and-explained
+sha256sum -c rcp-robustness-results-final.zip.sha256
+unzip -o rcp-robustness-results-final.zip
 sha256sum -c results/SHA256SUMS
 python -m scripts.export_site_data
 git diff --exit-code CLAIMS.md docs/data
 ```
 
 The last command prints nothing when the archive reproduces the ledger exactly. `unzip -o` replaces the outputs of the refit run during setup with the archived copies that the ledger hashes. A fresh refit matches them except for the `elapsed_seconds` timing field, so run `tests.test_site_data` with the archived copies in place. The protocol thresholds cited in the ledger come from [references/research_design.md](references/research_design.md).
+
+## Rerun the frozen protocol
+
+The validation and held-out analyses are defined in [PROTOCOL.md](PROTOCOL.md) and run by `experiments/protocol_run.py`. Each task needs a few CPU-hours, and κ is split into parts that can run in parallel. The parts merge into the same result as a single run (PROTOCOL deviation 5). For one stage:
+
+```bash
+mkdir -p results/protocol/validation
+python -c "from experiments.protocol_run import task_analyses; task_analyses('validation', 'NanoDBPediaRetrieval')"
+python -c "from experiments.protocol_run import kappa_part; kappa_part('validation', 0, 125)"
+python -c "from experiments.protocol_run import kappa_merge; kappa_merge('validation')"
+python -c "from experiments.protocol_run import interval_part; interval_part('validation', 0, 5)"
+python -c "from experiments.protocol_run import interval_merge; interval_merge('validation')"
+python -c "from scripts.protocol_report import report; report('validation')"
+```
+
+Run `task_analyses` for each task of the stage, `kappa_part` over 0–1000 in steps of 125, and `interval_part` over 0–50 in steps of 5. `scripts/verify_protocol_equivalence.py` shows that these modules reproduce the development results exactly.
 
 Run the Python and JavaScript regression checks after setup.
 

@@ -80,4 +80,34 @@ PROTOCOL.md lists every deviation with its reason. In brief:
 
 ## Results
 
-RESULTS_PENDING
+Every number below is a ledger entry in [CLAIMS.md](CLAIMS.md), traced to its source file and SHA-256.
+
+- **Full development rerun.**
+  - 22 result files were compared and 17 are identical.
+  - Four pilot files differ by at most 10⁻⁷ points (deviation 1).
+  - In one file, the only differing values are wall-clock seconds stored inside a diagnostics array.
+  - Every scientific value reproduces.
+- **A3, synthetic coverage.**
+  - Mean coverage of nominal 95% intervals is 93.9% for fixed gains and 93.8% for joint refits. Both are inside [92.5%, 97.5%], which is pre-specified outcome 1.
+  - In each branch, 18 of 91 pairs fall individually below 92.5%.
+  - All 20,200 fits converged, with no boundary solutions.
+- **Validation and held-out runs.** Full tables are in [reports/VALIDATION.md](reports/VALIDATION.md) and [reports/HELD-OUT.md](reports/HELD-OUT.md).
+  - **RQ1.**
+    - λ is negligible on all 10 tasks (maximum 1.5%).
+    - H1b is supported on all 10. No pair with |t| ≥ 3 changed sign in any re-judging replicate.
+    - H1a is falsified on 1 of 4 validation tasks and 5 of 6 held-out tasks, with median slopes between −0.91 and −1.05.
+  - **RQ2.**
+    - H2c is supported for every task, design and strength.
+    - H2a is not supported for any. M1 shifts are 0.03–0.14 points.
+    - No Holm-separated pair reversed under any mechanism.
+  - **RQ3.**
+    - Validation: all 91 pairs negligible in 6 of 7 tasks and in the suite mean. NanoTouche2020 has 22 inconclusive and none different.
+    - Held-out: all 91 pairs negligible in 12 of 13 tasks and in the suite mean. NanoTouche2020 has 82 negligible, 9 inconclusive and none different. Monte Carlo SE met the quarter-half-width rule for every task-level pair and for 90 of 91 suite-mean pairs.
+
+## Limitations
+
+- **Judge.** One judge model throughout. The findings concern the released Stage B evidence and do not establish agreement with human judgment.
+- **H1a interval.** It reflects query uncertainty but not the Monte Carlo error of the 200 replicates per budget, so small departures from −1 can be flagged.
+- **Score-dependent removal.** The M1 result shows sensitivity to how judgments go missing. It does not show that real judging is biased.
+- **κ.** It is estimated at the full judging budget only.
+- **Pre-specification records.** The development pre-specification rests on private commit timestamps. The freeze for the confirmatory runs is publicly timestamped.

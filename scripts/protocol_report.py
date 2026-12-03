@@ -203,7 +203,13 @@ def markdown(stage, title, tasks_text, stop_rules):
     for scope, k in r["kappa"].items():
         lines.append(f"| {scope} | {k['median_sqrt_kappa']:.3f} | [{k['median_interval'][0]:.3f}, {k['median_interval'][1]:.3f}] | {k['negligible']} | {k['inconclusive']} | {k['different_above_1'] + k['different_below_1']} |")
 
-    lines += ["", f"All joint refits converged (largest projected gradient {r['kappa_max_gradient']:.1e}). Monte Carlo SE was within a quarter of the interval half-width for every pair.", "",
+    shortfalls = [f"{scope} ({round(91 * k['share_mc_se_within_quarter_half_width'])} of 91)"
+                  for scope, k in r["kappa"].items() if k["share_mc_se_within_quarter_half_width"] < 1]
+    mc = ("Monte Carlo SE was within a quarter of the interval half-width for every pair."
+          if not shortfalls else
+          "Monte Carlo SE was within a quarter of the interval half-width for every pair except in "
+          + ", ".join(shortfalls) + "; those intervals are reported with this limitation.")
+    lines += ["", f"All joint refits converged (largest projected gradient {r['kappa_max_gradient']:.1e}). {mc}", "",
               "## Stop rules (B8)", ""] + stop_rules + [""]
 
     with open(f"reports/{stage.upper()}.md".replace("HELD_OUT", "HELD-OUT"), "w") as file:
